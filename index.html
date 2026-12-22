@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14532d">
+<meta name="html-box" content="1">
+<title>HTML 收納盒</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314532d'/%3E%3Cpath d='M12 30h40v20H12z' fill='%23facc15'/%3E%3Cpath d='M18 14h12v16H18zM34 20h12v10H34z' fill='%23fff'/%3E%3Cpath d='M26 37h12v5H26z' fill='%2314532d'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1512);--ink:light-dark(#17201b,#e8efea);--soft:light-dark(#5a665f,#a3b0a8);--line:light-dark(#d8e0db,#2b3831);--field:light-dark(#f1f5f2,#1a2520);--bar:#14532d;--go:#facc15}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--field);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.go{background:var(--go);color:#1c1917;font-weight:700}
+.bad{background:#b91c1c;color:#fff}
+header{background:var(--bar);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 18px}
+.in{max-width:1080px;margin:auto}
+h1{margin:0 0 12px;font-size:26px;line-height:1.2}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts button:not(.go){background:#ffffff24;color:#fff}
+main{padding:16px;padding-bottom:60px}
+#find{width:100%;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+#cats{display:flex;gap:8px;overflow-x:auto;margin-top:12px}
+#cats button{flex:none}
+#cats [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:20px 8px;margin-top:20px}
+.app{position:relative;text-align:center}
+.app .run{display:block;width:100%;padding:0;background:none}
+.ico{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 6px;border-radius:18px;color:#fff;font-size:34px;font-weight:700;overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover}
+.nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.more{padding:0;width:44px;min-height:32px;background:none;color:var(--soft);font-size:20px;line-height:1}
+.pin{position:absolute;top:-6px;left:calc(50% + 18px);background:var(--go);color:#1c1917;border-radius:9px;font-size:12px;padding:1px 6px;font-weight:700}
+#empty{padding:56px 0;text-align:center;color:var(--soft)}
+#warn{background:#fef3c7;color:#713f12;padding:12px 14px;border-radius:10px;margin-bottom:14px}
+#info{margin-top:32px;color:var(--soft);font-size:14px}
+dialog{width:min(440px,calc(100vw - 24px));border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 12px;font-size:20px;overflow-wrap:anywhere}
+dialog label{display:block;margin-bottom:12px;font-size:14px;color:var(--soft)}
+dialog input,dialog textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px}
+dialog textarea{height:200px;font-family:monospace;font-size:13px}
+.col{display:grid;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;z-index:5}
+#top{display:flex;align-items:center;gap:4px;background:var(--bar);color:#fff;padding-top:env(safe-area-inset-top)}
+#top button{background:none;min-height:40px;padding:0 14px;color:#fff}
+#top b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:15px}
+#stage:fullscreen #top{display:none}
+#stage iframe{flex:1;width:100%;border:0;background:#fff}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50%;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:9;max-width:90vw}
+body.drag{outline:4px dashed var(--go);outline-offset:-8px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>HTML 收納盒</h1>
+<div class="acts">
+<button class="go" id="add">匯入 HTML</button>
+<button id="paste">貼上程式碼</button>
+<button id="pack">打包備份</button>
+<button id="inst" hidden>安裝到手機</button>
+</div></div></header>
+<main class="in">
+<div id="warn" hidden>目前的開啟方式無法保存資料，關掉後匯入的內容會消失。匯入後請按「打包備份」，之後改開那個打包檔即可。</div>
+<input id="find" type="search" placeholder="搜尋名稱" aria-label="搜尋名稱">
+<div id="cats"></div>
+<div id="grid"></div>
+<div id="empty" hidden></div>
+<div id="info"></div>
+</main>
+<input type="file" id="file" accept=".html,.htm,text/html" multiple hidden>
+<input type="file" id="file1" accept=".html,.htm,text/html" hidden>
+<dialog id="dlg"></dialog>
+<div id="stage" hidden><div id="top"><button id="back">‹ 返回</button><b id="ttl"></b><button id="reload">重整</button><button id="full">全螢幕</button></div></div>
+<div id="toast" role="status" hidden></div>
+<script id="packdata" type="application/json">null</script>
+<script>
+{
+// 打包時要用的程式本體（必須在畫面變動前先抓）
+const SOURCE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+
+/* ---------- 儲存：IndexedDB；不能用時改放記憶體 ---------- */
+let db=null;const mem={meta:new Map,code:new Map};
+const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('html-box',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('code',{keyPath:'id'})};
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=(mode,fn)=>new Promise((ok,no)=>{const t=db.transaction(['meta','code'],mode);const r=fn(t);
+  t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)});
+const all=()=>db?tx('readonly',t=>t.objectStore('meta').getAll()):Promise.resolve([...mem.meta.values()]);
+const code=id=>db?tx('readonly',t=>t.objectStore('code').get(id)):Promise.resolve(mem.code.get(id));
+const save=(m,c)=>{if(db)return tx('readwrite',t=>{t.objectStore('meta').put(m);if(c)t.objectStore('code').put(c)});
+  mem.meta.set(m.id,m);if(c)mem.code.set(m.id,c);return Promise.resolve()};
+const drop=id=>{if(db)return tx('readwrite',t=>{t.objectStore('meta').delete(id);t.objectStore('code').delete(id)});
+  mem.meta.delete(id);mem.code.delete(id);return Promise.resolve()};
+let LS=null;try{LS=window.localStorage;LS.length}catch{LS=null}
+const pre=id=>'box:'+id+':';
+const dataOf=id=>{const o={};if(LS)for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k.startsWith(pre(id)))o[k.slice(pre(id).length)]=LS.getItem(k)}return o};
+const wipe=id=>{for(const k of Object.keys(dataOf(id)))LS.removeItem(pre(id)+k)};
+
+/* ---------- 小工具 ---------- */
+let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3000)};
+const fail=e=>{console.error(e);toast(e&&e.name==='QuotaExceededError'?'儲存空間不足，沒有存進去':'失敗：'+(e&&e.message||e))};
+const size=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const base=f=>f.replace(/\.html?$/i,'').replace(/\s*\(\d+\)$/,'').trim();
+const colors=['#b91c1c','#c2410c','#a16207','#15803d','#0f766e','#1d4ed8','#6d28d9','#be185d','#475569'];
+const colorOf=s=>colors[[...s].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7)%colors.length];
+const emoji=s=>(s.match(/\p{Extended_Pictographic}/u)||[])[0];
+function peek(html){const d=new DOMParser().parseFromString(html,'text/html');
+  const l=[...d.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]')].map(x=>x.getAttribute('href')||'').find(h=>/^data:image\//i.test(h)&&h.length<400000);
+  return{title:(d.title||'').trim(),icon:l||'',box:!!d.querySelector('meta[name=html-box]'),pack:d.getElementById('packdata')?.textContent}}
+// 對話框：回傳按下的值
+function ask(title,body,btns,cls='col'){return new Promise(ok=>{const d=$('dlg');let v=null;
+  d.replaceChildren(el('h2',{textContent:title}),...body,el('div',{className:cls},...btns.map(([t,val,c])=>el('button',{textContent:t,className:c||'',onclick(){v=val;d.close()}}))));
+  d.onclose=()=>ok(v);d.onclick=e=>{if(e.target===d)d.close()};d.showModal()})}
+
+/* ---------- 清單 ---------- */
+let items=[],cat='';
+async function draw(){
+  items=await all();
+  const cats=[...new Set(items.map(m=>m.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+  if(!cats.includes(cat))cat='';
+  $('cats').replaceChildren(...(cats.length?['',...cats]:[]).map(c=>{const b=el('button',{textContent:c||'全部',onclick(){cat=c;draw()}});b.setAttribute('aria-pressed',c===cat);return b}));
+  const q=$('find').value.trim().toLowerCase();
+  const show=items.filter(m=>(!cat||m.cat===cat)&&m.name.toLowerCase().includes(q)).sort((a,b)=>(!!b.pin-!!a.pin)||(b.used||b.updated)-(a.used||a.updated));
+  $('grid').replaceChildren(...show.map(m=>{
+    const ico=el('span',{className:'ico'});
+    if(m.icon)ico.append(el('img',{src:m.icon,alt:''}));else{ico.textContent=emoji(m.name)||[...m.name][0]||'?';ico.style.background=colorOf(m.name)}
+    const more=el('button',{className:'more',textContent:'⋯',onclick:()=>menu(m).catch(fail)});more.setAttribute('aria-label',m.name+' 的選項');
+    return el('div',{className:'app'},el('button',{className:'run',onclick:()=>run(m).catch(fail)},ico,el('span',{className:'nm',textContent:m.name})),...(m.pin?[el('span',{className:'pin',textContent:'釘選'})]:[]),more)}));
+  $('empty').hidden=!!show.length;
+  $('empty').textContent=items.length?'沒有符合的項目':'還沒有東西。按「匯入 HTML」，可以一次選很多個檔案。';
+  $('info').textContent=items.length?`共 ${items.length} 個，${size(items.reduce((a,m)=>a+m.size,0))}`:'';
+}
+
+/* ---------- 匯入 ---------- */
+async function update(m,html,file){const old=await code(m.id),p=peek(html);
+  await save({...m,file:file||m.file,icon:p.icon,size:html.length,updated:Date.now(),hasPrev:true},{id:m.id,html,prev:old.html})}
+async function addOne(html,file){
+  const p=peek(html);
+  if(p.box){const n=await merge(JSON.parse(p.pack||'null'));return n===null?'skip':'pack'}
+  const key=base(file||''),same=key&&items.find(m=>base(m.file||'')===key);
+  if(same){
+    const a=await ask('「'+same.name+'」已經有了',[el('p',{textContent:'新檔案 '+file+' 是它的新版本嗎？更新會保留它的存檔與設定，也能還原上一版。'})],[['更新它','up','go'],['另外新增一個','new'],['略過',null]]);
+    if(!a)return'skip';
+    if(a==='up'){await update(same,html,file);return'up'}
+  }
+  const now=Date.now(),id=newId();
+  await save({id,name:p.title||key||'未命名',file:file||'',cat:cat,icon:p.icon,size:html.length,added:now,updated:now,used:0,pin:false},{id,html});
+  return'new'}
+async function importFiles(files){let n=0;
+  for(const f of files){
+    if(!/\.html?$/i.test(f.name)&&f.type!=='text/html'){toast(f.name+' 不是 HTML，略過');continue}
+    try{if(await addOne((await f.text()).replace(/^\uFEFF/,''),f.name)!=='skip')n++;items=await all()}catch(e){fail(e);await draw();return}
+  }
+  await draw();if(n)toast('已匯入 '+n+' 個檔案');navigator.storage?.persist?.().catch(()=>{})}
+async function merge(pack){if(!pack)return null;let n=0;const have=new Map((await all()).map(m=>[m.id,m]));
+  for(const x of pack.items){const h=have.get(x.meta.id);if(h&&h.updated>=x.meta.updated)continue;
+    await save(x.meta,{id:x.meta.id,html:x.html,prev:x.prev});
+    if(LS&&!h)for(const[k,v]of Object.entries(x.data||{}))LS.setItem(pre(x.meta.id)+k,v);n++}
+  return n}
+
+/* ---------- 打包備份：產生一個內含全部 HTML 的收納盒 ---------- */
+const download=(html,name)=>{const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+async function packAll(){if(!items.length)return toast('還沒有東西可以打包');
+  const out=[];for(const m of items){const c=await code(m.id);out.push({meta:m,html:c.html,prev:c.prev,data:dataOf(m.id)})}
+  const json=JSON.stringify({stamp:newId(),items:out}).replace(/</g,'\\u003c');
+  const open='<script id="packdata" type="application/json">',i=SOURCE.indexOf(open)+open.length,j=SOURCE.indexOf('<\/script>',i);
+  const d=new Date(),z=n=>String(n).padStart(2,'0');
+  download(SOURCE.slice(0,i)+json+SOURCE.slice(j),`HTML收納盒_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.html`);
+  toast('已打包 '+items.length+' 個，請看下載資料夾')}
+
+/* ---------- 單項選單 ---------- */
+let target=null;
+async function menu(m){
+  const name=el('input',{value:m.name,maxLength:80}),c=el('input',{value:m.cat||'',placeholder:'例如：遊戲、學習、工具',maxLength:20});
+  const a=await ask(m.name,[el('label',{},'名稱',name),el('label',{},'分類',c)],
+    [['儲存','save','go'],[m.pin?'取消釘選':'釘選到最前','pin'],['更新檔案','up'],...(m.hasPrev?[['還原上一版','undo']]:[]),['下載這個 HTML','dl'],['刪除','del','bad']]);
+  if(!a)return;
+  m={...m,name:name.value.trim()||m.name,cat:c.value.trim()};
+  if(a==='del'){
+    if(await ask('刪除「'+m.name+'」？',[el('p',{textContent:'收納盒裡的檔案和它的存檔都會刪掉，無法復原。你原本下載的檔案不受影響。'})],[['取消',null],['刪除','y','bad']],'two')==='y'){await drop(m.id);wipe(m.id);toast('已刪除')}
+  }else{
+    if(a==='pin')m.pin=!m.pin;
+    await save(m);
+    if(a==='up'){target=m;$('file1').click()}
+    if(a==='undo'){const x=await code(m.id);await save({...m,size:x.prev.length,icon:peek(x.prev).icon,updated:Date.now()},{id:m.id,html:x.prev,prev:x.html});toast('已換回上一版')}
+    if(a==='dl')download((await code(m.id)).html,m.file||m.name.replace(/[\\/:*?"<>|]/g,'_')+'.html')
+  }
+  await draw()}
+
+/* ---------- 執行 ---------- */
+// 每個 HTML 有自己的 localStorage 區，互不覆蓋；頁內 # 連結也留在該頁
+function shim(P){
+  let R;try{R=window.localStorage;R.length}catch{const m=new Map;R={get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}}
+  const ks=()=>{const o=[];for(let i=0;i<R.length;i++){const k=R.key(i);if(k.startsWith(P))o.push(k.slice(P.length))}return o};
+  const A={getItem:k=>R.getItem(P+k),setItem:(k,v)=>{R.setItem(P+k,String(v))},removeItem:k=>{R.removeItem(P+k)},clear:()=>ks().forEach(k=>R.removeItem(P+k)),key:i=>ks()[i]??null,get length(){return ks().length}};
+  const X=new Proxy({},{get:(t,k)=>typeof k==='symbol'?undefined:k in A?A[k]:A.getItem(k)??undefined,set:(t,k,v)=>(A.setItem(k,v),true),deleteProperty:(t,k)=>(A.removeItem(k),true),has:(t,k)=>k in A||A.getItem(k)!==null,ownKeys:ks,getOwnPropertyDescriptor:(t,k)=>{const v=typeof k==='symbol'?null:A.getItem(k);return v===null?undefined:{value:v,writable:true,enumerable:true,configurable:true}}});
+  Object.defineProperty(window,'localStorage',{value:X,configurable:true});
+  addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#"]');if(!a||e.defaultPrevented)return;e.preventDefault();const h=a.getAttribute('href');if(h==='#')scrollTo(0,0);else location.hash=h});
+}
+let frame=null,cur=null;
+function mount(){frame?.remove();
+  const s='<script>('+shim+')('+JSON.stringify(pre(cur.id))+')<\/script>';
+  frame=el('iframe',{title:cur.name,allow:'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; microphone; camera; accelerometer; gyroscope; screen-wake-lock; midi',
+    srcdoc:cur.html.replace(/^(?:\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>)?/i,m=>m+s)});
+  frame.onload=()=>frame?.contentWindow?.focus();$('stage').append(frame)}
+async function run(m){cur={id:m.id,name:m.name,html:(await code(m.id)).html};
+  $('ttl').textContent=m.name;$('stage').hidden=false;document.body.style.overflow='hidden';
+  history.pushState({box:1},'');mount();save({...m,used:Date.now()}).catch(()=>{})}
+function close(){if(!cur)return;if(document.fullscreenElement)document.exitFullscreen();frame?.remove();frame=cur=null;$('stage').hidden=true;document.body.style.overflow='';draw()}
+addEventListener('popstate',e=>{if(!e.state?.box)close()});
+$('back').onclick=()=>{close();if(history.state?.box)history.back()};
+$('reload').onclick=mount;
+$('full').onclick=()=>$('stage').requestFullscreen?.().then(()=>toast('用返回手勢或 Esc 離開全螢幕')).catch(fail);
+
+/* ---------- 事件 ---------- */
+$('add').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=[...e.target.files];e.target.value='';await importFiles(f)};
+$('file1').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!target)return;try{await update(target,(await f.text()).replace(/^\uFEFF/,''),f.name);await draw();toast('已更新，存檔保留')}catch(x){fail(x)}};
+$('paste').onclick=async()=>{const t=el('textarea',{placeholder:'把 AI 給的整段 HTML 貼在這裡',spellcheck:false});
+  if(await ask('貼上程式碼',[el('label',{},'HTML 程式碼',t)],[['加入','y','go'],['取消',null]])!=='y')return;
+  const h=t.value.trim().replace(/^```\w*\s*\n/,'').replace(/\n```$/,'');if(!/<[a-z!]/i.test(h))return toast('這看起來不是 HTML');
+  try{await addOne(h,'');await draw();toast('已加入')}catch(e){fail(e)}};
+$('pack').onclick=()=>packAll().catch(fail);
+$('find').oninput=()=>draw();
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
+addEventListener('dragleave',()=>document.body.classList.remove('drag'));
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');importFiles([...e.dataTransfer.files])});
+
+/* ---------- 安裝與離線 ---------- */
+let prompt_=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true;toast('已安裝，到應用程式集找「HTML 收納盒」')});
+$('inst').onclick=async()=>{if(!prompt_)return;const p=prompt_;prompt_=null;$('inst').hidden=true;p.prompt();await p.userChoice};
+if(location.protocol.startsWith('http')&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(console.warn);
+
+/* ---------- 啟動 ---------- */
+(async()=>{
+  try{db=await openDB()}catch(e){console.warn(e);$('warn').hidden=false}
+  if(history.state?.box)history.replaceState(null,'');
+  const p=JSON.parse($('packdata').textContent);$('packdata').textContent='null';
+  if(p){let done=[];try{done=JSON.parse(LS?.getItem('html-box-packs')||'[]')}catch{}
+    if(!db||!done.includes(p.stamp)){await merge(p);try{LS?.setItem('html-box-packs',JSON.stringify([...done,p.stamp].slice(-50)))}catch{}}}
+  await draw();
+})().catch(fail);
+}
+</script>
+</body>
+</html>
