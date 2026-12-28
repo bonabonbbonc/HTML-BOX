@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.3">
+<meta name="html-box" content="2.3.2">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -37,7 +37,8 @@ h1 img{width:40px;height:40px;flex:none}h1 span{min-width:0}
 .chip .ico{--ic:26px;margin:0}
 #plus{flex:none;width:44px;padding:0;display:grid;place-items:center}
 #plus svg{width:20px;height:20px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(98px,calc(var(--ic) + 24px)),1fr));gap:20px 8px;margin-top:8px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(98px,calc(var(--ic) + 24px)),1fr));gap:20px 8px;margin-top:16px}
+@media (pointer:coarse){#cats{scrollbar-width:none}#cats::-webkit-scrollbar{display:none}#grid{margin-top:20px}}
 .app{position:relative;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:14px}
 .app .run{display:block;width:100%;padding:0;background:none}
 .ico{display:grid;place-items:center;width:var(--ic);height:var(--ic);margin:0 auto 6px;border-radius:var(--rad);color:#fff;font-size:calc(var(--ic)*.46);line-height:1;font-weight:700;overflow:hidden}
@@ -368,7 +369,7 @@ async function draw(){
     const a=el('div',{className:'app'+(sel?.has(m.id)?' on':'')},run_,m.pin&&P.sort!=='custom'?el('span',{className:'pin',textContent:'釘選'}):null,more);a.dataset.id=m.id;return a}));
   $('empty').hidden=!!shown.length;
   $('empty').textContent=q?'沒有符合的項目':cat===NONE&&items.length?'沒有未分類的 HTML。':real(cat)?'這個分類還是空的。把 HTML 拖到上方的分類名稱就能放進來。':'還沒有東西。按「匯入 HTML」，可以一次選很多個檔案。';
-  $('info').textContent=items.length?`共 ${items.length} 個，${size(items.reduce((a,m)=>a+m.size,0))}。${P.packed?'上次打包備份：'+when(P.packed):'還沒有打包備份過'}`:'';const lost=items.filter(m=>!m.cat).length;if(P.tabs==='off'&&cat!==''&&lost)$('info').append(el('br'),`另有 ${lost} 個未分類的 HTML 目前不顯示。`,el('button',{textContent:'顯示未分類',style:'margin-left:8px',onclick(){cat=NONE;setP('tabs','none')}}));
+  $('info').textContent=items.length?`共 ${items.length} 個，${size(items.reduce((a,m)=>a+m.size,0))}。${P.packed?'上次打包備份：'+when(P.packed):'還沒有打包備份過'}`:'';$('info').append(el('div',{textContent:'內容都存在這台裝置，收納盒不會上傳。'}));const lost=items.filter(m=>!m.cat).length;if(P.tabs==='off'&&cat!==''&&lost)$('info').append(el('br'),`另有 ${lost} 個未分類的 HTML 目前不顯示。`,el('button',{textContent:'顯示未分類',style:'margin-left:8px',onclick(){cat=NONE;setP('tabs','none')}}));
   bar();
 }
 
@@ -691,7 +692,7 @@ async function tData(b,redo){
     field('每個 HTML 保留幾份舊版本',el('input',{type:'number',min:1,max:50,value:P.keep,onchange(){P.keep=Math.max(1,Math.min(50,+this.value||10));this.value=P.keep;keep()}})),
     H('匯出到指定資料夾'),...(canDir()?[el('div',{className:'row'},el('span',{},folder?'「'+folder.name+'」':'還沒有選資料夾'),el('button',{textContent:folder?'換資料夾':'選擇資料夾',onclick:async()=>{try{if(await getDir(true))redo()}catch(e){fail(e)}}}),folder?el('button',{textContent:'取消指定',onclick:async()=>{await fsdb('readwrite',s=>s.delete('dir'));P.toDir=false;keep();redo()}}):null),
       ...(folder?[seg([[true,'打包和匯出都存到這裡'],[false,'照常下載']],P.toDir,v=>setP('toDir',v))]:[]),hint('編輯器的「存到指定資料夾」也會用這個資料夾。瀏覽器有時會再問一次是否允許。')]:[hint('這個瀏覽器不支援指定資料夾，匯出會放在「下載」資料夾。')]),
-    H('資料實際放在哪裡'),el('p',{textContent:'資料在瀏覽器的內部資料夾，網頁不能直接替你打開它，上面的清單就是裡面的內容。'}),
+    H('隱私'),el('p',{textContent:'收納盒沒有帳號、沒有伺服器，也沒有追蹤。你匯入的 HTML、紀錄和設定只存在這台裝置，製作這個網站的人看不到。'}),el('p',{className:'hint',textContent:'瀏覽器問「要允許這個網站查看檔案嗎」時，是裡面的 HTML 想讀你選的資料夾，不允許也能繼續用其他功能。匯入的 HTML 若自己會連網，收納盒不會攔它，所以只匯入你信任的檔案。'}),H('資料實際放在哪裡'),el('p',{textContent:'資料在瀏覽器的內部資料夾，網頁不能直接替你打開它，上面的清單就是裡面的內容。'}),
     ...(win?[el('pre',{textContent:dir}),el('button',{textContent:'複製資料夾路徑',onclick:()=>navigator.clipboard.writeText(dir).then(()=>toast('已複製，貼到檔案總管的網址列即可'),fail)}),hint('有多個瀏覽器使用者時，Default 可能是 Profile 1。請只用來查看，直接刪改裡面的檔案可能弄壞資料，要清理請用這一頁。')]:[]),
     H('全部清空'),hint('最乾淨的清理：HTML、紀錄、圖標、設定、快取全部刪除，回到剛安裝的樣子。'),act('全部清空…',resetAll,'bad'),
     ...(samples.length?[H('範例'),hint('全新的收納盒會自動放進這些範例。刪掉後想再用，可以從這裡加回來。'),...samples.map(x=>{const has=items.some(m=>m.id==='sample-'+x.id);return el('div',{className:'row'},el('span',{},x.name,x.about?el('small',{textContent:x.about}):null),act(has?'更新成最新版':'加入',async()=>{const ok=await addSample(x);toast(has?(ok?'已更新「'+x.name+'」':'已經是最新版'):'已加入「'+x.name+'」')}))})]:[]),

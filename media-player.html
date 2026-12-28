@@ -529,7 +529,7 @@ function sheet(title,opt){
  x.onclick=S.close;d.addEventListener('pointerdown',e=>{if(e.target===d)d._o=true;});d.onclick=e=>{if(e.target===d&&d._o)S.close();d._o=false;};layer(S.close);return S;
 }
 function menu(title,items){const S=sheet(title);items.filter(Boolean).forEach(([i,t,fn,sub])=>{const b=h('button','mi');b.innerHTML=ic(i);const sp=h('span','',t);if(sub)sp.append(h('small','',sub));b.append(sp);b.onclick=()=>{S.close();fn();};S.bd.append(b);});return S;}
-function ask(title,text,yes){return new Promise(r=>{let v=false;const S=sheet(title,{onclose:()=>r(v)});S.bd.append(h('p','',text));const l=h('div','ln'),n=h('button','b o g','取消'),y=h('button','b g',yes||'確定');n.onclick=S.close;y.onclick=()=>{v=true;S.close();};l.append(n,y);S.bd.append(l);});}
+function ask(title,text,yes){return new Promise(r=>{let v=false;const S=sheet(title,{onclose:()=>r(v)});const tp=h('p','',text);tp.style.whiteSpace='pre-line';S.bd.append(tp);const l=h('div','ln'),n=h('button','b o g','取消'),y=h('button','b g',yes||'確定');n.onclick=S.close;y.onclick=()=>{v=true;S.close();};l.append(n,y);S.bd.append(l);});}
 function seg(opts,val,on){const d=h('div','seg');const bs=opts.map(([v,t])=>{const b=h('button',v===val?'on':'',t);b.onclick=()=>{bs.forEach(q=>q.classList.toggle('on',q===b));on(v);};d.append(b);return b;});d.set=v=>bs.forEach((b,i)=>b.classList.toggle('on',opts[i][0]===v));return d;}
 function slider(name,min,max,step,val,def,show,on){const l=h('label','sl'),r=h('input'),o=h('output');r.type='range';r.min=min;r.max=max;r.step=step;r.value=val;const u=()=>{o.textContent=show(+r.value);};u();r.oninput=()=>{u();on(+r.value);};l.append(h('span','',name),r,o);l.title='點兩下還原預設';l.ondblclick=()=>{r.value=def;r.oninput();};l.input=r;l.set=v=>{r.value=v;u();};return l;}
 function check(text,val,on){const l=h('label','ck'),c=h('input');c.type='checkbox';c.checked=val;c.onchange=()=>on(c.checked);l.append(c,h('span','',text));l.input=c;return l;}
@@ -571,7 +571,9 @@ async function fileOf(it){
  if(!it.fh){const R=it.root;let d=R.handle,k='';const p=it.rel.split('/'),nm=p.pop();for(const s of p){k+='/'+s;let c=R.dirs.get(k);if(!c){c=await d.getDirectoryHandle(s);R.dirs.set(k,c);}d=c;}it.fh=await d.getFileHandle(nm);}
  return it.fh.getFile();
 }
-async function perm(R,w){if(!R.handle)return !w||!!R.local;const o={mode:w?'readwrite':'read'};try{if((await R.handle.queryPermission(o))==='granted'||(await R.handle.requestPermission(o))==='granted'){R.ok=true;return true;}}catch(e){}return false;}
+/* 瀏覽器的權限提示文字不能改，所以第一次先用白話說明 */
+async function why(w){const k=w?'whyw':'whyr';if(LS.g(k,0))return true;const ok=w?await ask('等一下會問你能不能儲存','要把剛做好的新檔案放進這個資料夾，瀏覽器會先問你。原本的檔案不會被改動。','我知道了，繼續'):await ask('等一下瀏覽器會問你一次','它會寫「可以查看檔案，並自行建立副本」。每個網站要讀資料夾時，瀏覽器都是這樣寫，不是說檔案會被傳到網路上。\n\n這個播放器只把歌曲、照片和影片讀出來播放，檔案留在這台裝置，不會上傳，也不會被修改或刪除。\n\n不想給資料夾權限的話，可以按取消，改用「選幾個檔案」，就不會出現這個提示。','我知道了，繼續');if(ok)LS.s(k,1);return ok;}
+async function perm(R,w){if(!R.handle)return !w||!!R.local;const o={mode:w?'readwrite':'read'};try{if((await R.handle.queryPermission(o))==='granted'||(await why(w)&&(await R.handle.requestPermission(o))==='granted')){R.ok=true;return true;}}catch(e){}return false;}
 async function walk(R,on){
  const out=[];let n=0,t=performance.now();R.dirs.clear();
  const go=async(d,pre,dep)=>{const subs=[];for await(const [nm,e] of d.entries()){
@@ -595,6 +597,7 @@ async function addHandle(hd){
 }
 async function addFolder(){
  if(!canPick){$('fdir').click();return;}
+ if(!await why())return;
  try{await addHandle(await window.showDirectoryPicker({id:'mbox',mode:'read'}));}
  catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='SecurityError'){$('fdir').click();return;}toast('選資料夾失敗：'+emsg(e));}
 }
@@ -616,10 +619,10 @@ async function store(L,on){ // L:[{rel,blob}]
   if(!have.has(x.rel)){R.items.push(it);have.set(x.rel,it);}}
  await saveLocal();libBuild();}
 async function unstore(L){for(const it of L){await DB.del('file',it.id);await DB.del('thumb',it.id);await DB.del('meta',it.id);META.delete(it.id);it.root.items=it.root.items.filter(i=>i!==it);}await saveLocal();libBuild();toast('已從 App 移除 '+L.length+' 個');}
-function gotFiles(fl){const L=[...fl].filter(f=>kindOf(f.name));if(!L.length)return toast('裡面沒有圖片、影片或音樂');if(canPick||!DB.ok)return addFiles(L);
+function gotFiles(fl){const L=[...fl].filter(f=>kindOf(f.name));if(!L.length)return toast('裡面沒有圖片、影片或音樂');if(!DB.ok)return addFiles(L);
  const sz=L.reduce((a,f)=>a+f.size,0),S=sheet('選了 '+L.length+' 個檔案（'+fsz(sz)+'）');const mk=(i,t,s2,fn)=>{const b=h('button','mi');b.innerHTML=ic(i);const s=h('span','',t);s.append(h('small','',s2));b.append(s);b.onclick=()=>{S.close();fn();};S.bd.append(b);};
  mk('save','存進 App','之後打開就有，沒有網路也能播。會佔用 '+fsz(sz)+' 空間',async()=>{if(await job('存進 App',async on=>{await store(L.map(f=>({rel:f.webkitRelativePath||f.name,blob:f})),on);return 1;}))toast('已存入 '+L.length+' 個檔案');});mk('eye','只看這次','不佔空間，關掉後要重新選',()=>addFiles(L));}
-function addMenu(){menu('加入',[['folder','加入資料夾',addFolder,canPick?'選一次就會記住，可以一直加':'選好後可以存進 App，之後離線也能用'],['plus','選幾個檔案',()=>$('ffile').click(),canPick?'只在這次有效':'照片、影片、MP3 都可以'],canPick&&['refresh','重新整理所有資料夾',rescanAll,'資料夾有新增或刪除檔案時用']]);}
+function addMenu(){menu('加入',[['folder','加入資料夾',addFolder,canPick?'選一次就會記住，可以一直加':'選好後可以存進 App，之後離線也能用'],['plus','選幾個檔案',()=>$('ffile').click(),'不用給資料夾權限，可以存進 App 之後直接播'],canPick&&['refresh','重新整理所有資料夾',rescanAll,'資料夾有新增或刪除檔案時用']]);}
 async function rescanAll(){for(const r of LIB.roots)if(r.handle&&await perm(r))await scan(r,true);toast('已重新整理');reconUI();}
 function reconUI(){const L=LIB.roots.filter(r=>r.handle&&!r.ok);$('recon').classList.toggle('hid',!L.length);$('recon').firstChild.textContent=L.length>1?L.length+' 個資料夾需要你允許讀取':L.length?(hidPath(L[0].key)&&!HID.show?'有資料夾':'「'+L[0].key+'」')+'需要你允許讀取':'';}
 $('recon').lastChild.onclick=async()=>{for(const r of LIB.roots)if(r.handle&&!r.ok&&await perm(r))stale(r);reconUI();refresh();metaKick();};
@@ -865,7 +868,7 @@ function result(outs,src){ // outs:[{blob,name}]
  S.bd.append(l,h('p','hint','原本的檔案沒有被改動。'));
 }
 /* ========== 畫面骨架 ========== */
-const ST=Object.assign({mode:'mus',theme:'auto',lay:'auto',mtab:'all',msort:'name',gtab:'all',gview:'fold',gsort:'name',tile:110,mview:'list',lic:true,bh:2,relock:true,gaud:false,gdoc:false,gtype:false,siv:5,gshow:'grid',pause:true,vol:1},LS.g('set',{}));
+const ST=Object.assign({mode:'mus',theme:'auto',lay:'auto',mtab:'all',msort:'name',gtab:'all',gview:'fold',gsort:'name',tile:110,mview:'list',lic:true,bh:2,relock:true,gaud:false,gdoc:false,gtype:false,siv:5,gshow:'grid',nloop:false,pause:true,vol:1},LS.g('set',{}));
 ST.gsort={name:'name+',new:'time-'}[ST.gsort]||ST.gsort;ST.msort={name:'name+',artist:'artist+',dur:'dur+',new:'time-'}[ST.msort]||ST.msort;
 const saveSt=()=>LS.s('set',ST);
 const isPc=()=>document.body.classList.contains('pc');
@@ -895,7 +898,7 @@ function virt(scroller,host,o){ // o:{n,cols(),cell(w,cols)->{w,h,gap},draw(i)->
 function empty(box,mus){box.innerHTML='';const any=LIB.items.length,e=h('div','empty');
  if(QS){e.append(h('h2','','找不到「'+QS+'」'),h('p','','換個關鍵字試試。'));box.append(e);return;}
  e.append(h('h2','',LIB.roots.length&&any?(mus?'這裡還沒有音樂':'這裡還沒有圖片或影片'):'先選你的資料夾'));
- e.append(h('p','',canPick?'選一次就會記住，可以加入好幾個（例如 Music、DCIM、Pictures）。檔案留在原位，不會複製也不會上傳。':'選好資料夾或檔案後，可以存進 App，之後沒有網路也能播。檔案只留在這台裝置，不會上傳。'));
+ e.append(h('p','',canPick?'選一次就會記住，可以加入好幾個（例如 Music、DCIM、Pictures）。檔案留在原位，不會複製也不會上傳。不想給資料夾權限，就按「選幾個檔案」。':'選好資料夾或檔案後，可以存進 App，之後沒有網路也能播。檔案只留在這台裝置，不會上傳。'));
  const b=h('button','b');b.innerHTML=ic('addf')+'<span>加入資料夾</span>';b.onclick=addFolder;const c=h('button','b o','選幾個檔案');c.onclick=()=>$('ffile').click();e.append(b,c);box.append(e);}
 
 /* 排序：同一個欄位都有正反兩種方向 */
@@ -973,7 +976,7 @@ au.ontimeupdate=()=>{const t=au.currentTime,d=au.duration||metaOf(PL.it||{}).dur
 $('nwk').oninput=()=>{kd=true;$('nw0').textContent=fmt($('nwk').value/1000*(au.duration||0));};$('nwk').onchange=()=>{kd=false;if(isFinite(au.duration))au.currentTime=$('nwk').value/1000*au.duration;};
 function nowText(){const it=PL.it;$('nwt').textContent=it?titleOf(it):'還沒有播放';$('nws').textContent=it?(artistOf(it)||base(dirOf(it))):'從清單選一首歌';const m=$('mini');if(it){m.querySelector('b').textContent=titleOf(it);m.querySelector('small').textContent=artistOf(it)||base(dirOf(it));}setIc('nwf',it&&LIB.fav.has(it.id)?'heartf':'heart');$('nwf').classList.toggle('on',!!it&&LIB.fav.has(it.id));document.title=it?titleOf(it)+' - 媒體播放器':'媒體播放器';msMeta();}
 async function nowArt(){const it=PL.it;if(!it){$('nwa').src=defCover();return;}const u=await coverURL(it);if(PL.it!==it)return;$('nwa').src=u;$('mini').querySelector('img').src=u;PL.art=u;msMeta();}
-function msMeta(){if(!('mediaSession' in navigator)||!window.MediaMetadata||!PL.it)return;try{navigator.mediaSession.metadata=new MediaMetadata({title:titleOf(PL.it),artist:artistOf(PL.it),album:metaOf(PL.it).album||base(dirOf(PL.it)),artwork:PL.art?[{src:PL.art,sizes:'512x512'}]:[]});}catch(e){}}
+function msMeta(){if(!('mediaSession' in navigator)||!window.MediaMetadata||!PL.it)return;try{navigator.mediaSession.metadata=new MediaMetadata({title:titleOf(PL.it),artist:ST.nloop?{all:'🔁 全部重複',one:'🔂 單曲重複',off:'➡️ 播完就停'}[PL.rep]+(artistOf(PL.it)?' · '+artistOf(PL.it):''):artistOf(PL.it),album:metaOf(PL.it).album||base(dirOf(PL.it)),artwork:PL.art?[{src:PL.art,sizes:'512x512'}]:[]});}catch(e){}}
 if('mediaSession' in navigator)for(const [k,f] of [['play',()=>au.play()],['pause',()=>au.pause()],['previoustrack',()=>step(-1)],['nexttrack',()=>step(1)],['seekto',d=>{if(d.seekTime!=null)au.currentTime=d.seekTime;}],['stop',()=>au.pause()]])try{navigator.mediaSession.setActionHandler(k,f);}catch(e){}
 function miniUI(){$('mini').classList.toggle('hid',!PL.it);}
 const nowClose=()=>{$('now').classList.remove('on');unlayer(nowClose);};
@@ -982,7 +985,9 @@ $('nwx').onclick=nowClose;$('nwm').onclick=()=>PL.it&&songMenu(PL.it);$('nwf').o
 $('npp').onclick=$('mpp').onclick=toggle;$('npv').onclick=$('mpv').onclick=()=>step(-1);$('nnx').onclick=$('mnx').onclick=()=>step(1);
 function modeUI(){$('nsh').classList.toggle('on',PL.sh);setIc('nrp',PL.rep==='one'?'rep1':'rep');$('nrp').classList.toggle('on',PL.rep!=='off');$('nsp').innerHTML=ic('speed')+'<span>'+PL.sp+'×</span>';$('nsp').classList.toggle('on',PL.sp!==1);}
 $('nsh').onclick=()=>{PL.sh=!PL.sh;LS.s('sh',PL.sh);if(PL.src){PL.q=PL.sh?shuf(PL.src,PL.it):PL.src.slice();PL.i=PL.q.indexOf(PL.it);preload();}modeUI();toast(PL.sh?'隨機播放：開':'隨機播放：關',1200);};
-$('nrp').onclick=()=>{PL.rep={all:'one',one:'off',off:'all'}[PL.rep];LS.s('rep',PL.rep);modeUI();preload();toast({all:'照順序播，全部重複',one:'單曲重複',off:'照順序播，整份清單播完就停'}[PL.rep],1800);};
+/* 手機通知列的面板沒有循環鍵可用，打開這個選項時借用快轉鍵 */
+function nloopUI(){if('mediaSession' in navigator)try{navigator.mediaSession.setActionHandler('seekforward',ST.nloop?()=>$('nrp').onclick():null);}catch(e){}msMeta();}
+$('nrp').onclick=()=>{PL.rep={all:'one',one:'off',off:'all'}[PL.rep];LS.s('rep',PL.rep);modeUI();preload();msMeta();toast({all:'照順序播，全部重複',one:'單曲重複',off:'照順序播，整份清單播完就停'}[PL.rep],1800);};
 $('nsp').onclick=()=>{const S=sheet('播放速度');S.bd.append(seg([.5,.75,.9,1,1.1,1.25,1.5,2].map(v=>[v,v+'×']),PL.sp,v=>{PL.sp=v;LS.s('sp',v);au.playbackRate=au.defaultPlaybackRate=v;modeUI();}));};
 function sleepUI(){const on=PL.sl||PL.slEnd;$('nsl').classList.toggle('on',!!on);$('nsl').innerHTML=ic('moon')+'<span>'+(PL.slEnd?'播完這首':PL.sl?new Date(PL.sl).toTimeString().slice(0,5)+' 停':'睡眠')+'</span>';}
 $('nsl').onclick=()=>menu('睡眠定時',[...[15,30,45,60,90].map(m=>['moon',m+' 分鐘後停止',()=>{PL.sl=Date.now()+m*6e4;PL.slEnd=false;sleepUI();}]),['check','播完這首就停',()=>{PL.sl=0;PL.slEnd=true;sleepUI();}],(PL.sl||PL.slEnd)&&['x','取消定時',()=>{PL.sl=0;PL.slEnd=false;sleepUI();}]]);
@@ -1214,7 +1219,7 @@ $('setb').onclick=async()=>{const S=sheet('設定'),b=S.bd;b.id='set';const H=t=
  const hb=h('button','b o');hb.style.marginTop='6px';hb.innerHTML=ic('eyeoff')+'<span>隱藏資料夾…</span>';hb.onclick=()=>{S.close();hidManage();};b.append(hb,check('離開 App 時自動藏回去',ST.relock,v=>{ST.relock=v;saveSt();}),h('p','hint','隱藏只在媒體播放器裡有效，手機內建的相簿還是看得到。'));
  H('外觀');const lb=h('button','b');lb.innerHTML=ic('pal')+'<span>自訂外觀（背景、顏色、字體）</span>';lb.onclick=()=>{S.close();lookUI();};b.append(lb,h('span','fl','版面'),seg([['auto','自動'],['ph','手機版'],['pc','電腦／橫放平板']],ST.lay,v=>{ST.lay=v;saveSt();relay();}),h('span','fl','顏色'),seg([['auto','跟隨系統'],['light','淺色'],['dark','深色']],ST.theme,v=>{ST.theme=v;saveSt();relay();}),h('span','fl','縮圖大小'),seg([[80,'小'],[110,'中'],[160,'大']],ST.tile,v=>{ST.tile=v;saveSt();refresh();}),check('清單模式顯示小圖示',ST.lic,v=>{ST.lic=v;saveSt();relay();}));
  H('相簿也顯示');const gs=(t,k,tab)=>check(t,ST[k],v=>{ST[k]=v;if(!v&&ST.gtab===tab)ST.gtab='all';saveSt();libBuild();});b.append(gs('音樂（可以和影片、圖片雙開）','gaud','aud'),gs('文件（PDF、TXT、MD）','gdoc','doc'));
- H('播放');b.append(check('播放影片時自動暫停音樂',ST.pause,v=>{ST.pause=v;saveSt();}),h('span','fl','影片工具列多久後自動消失'),seg([[1,'1 秒'],[2,'2 秒'],[4,'4 秒'],[0,'不自動消失']],ST.bh,v=>{ST.bh=v;saveSt();}));
+ H('播放');b.append(check('通知列加一顆切換循環的按鍵',ST.nloop,v=>{ST.nloop=v;saveSt();nloopUI();}),h('p','hint','系統的面板沒有循環圖示，所以會借用「快轉」的圖示。按一下依序切換：全部重複、單曲重複、播完就停，目前的狀態會寫在歌名下面。有些手機的面板不會顯示這顆鍵。'),check('播放影片時自動暫停音樂',ST.pause,v=>{ST.pause=v;saveSt();}),h('span','fl','影片工具列多久後自動消失'),seg([[1,'1 秒'],[2,'2 秒'],[4,'4 秒'],[0,'不自動消失']],ST.bh,v=>{ST.bh=v;saveSt();}));
  H('儲存空間');const sp=h('p','hint','計算中…');b.append(sp);const calc=async()=>{const s=(await DB.all('thumb')).reduce((a,x)=>a+x[1].b.size,0),c=await DB.all('cover');sp.textContent='縮圖 '+fsz(s)+'（上限 200 MB，會自動清掉最舊的）、自訂封面 '+c.length+' 張 '+fsz(c.reduce((a,x)=>a+x[1].size,0))+'。'+(LIB.roots.some(r=>r.local)?'「存在 App 裡」的檔案另外計算'+(navigator.storage&&navigator.storage.estimate?'，全部共用掉約 '+fsz((await navigator.storage.estimate()).usage||0):'')+'。':'圖片、影片和音樂都留在原位，不會複製進來。')+(DB.ok?'':'　※ 目前這個開啟方式不能儲存資料，關掉後設定會消失。');};calc();
  const l=h('div','ln'),c1=h('button','b o','清除縮圖'),c2=h('button','b o','清除全部資料');c1.onclick=async()=>{await DB.clear('thumb');TH.url.clear();CVS.clear();calc();refresh();toast('已清除縮圖');};c2.onclick=async()=>{if(!await ask('清除全部資料？','會清掉記住的資料夾、收藏、自訂封面和設定'+(LIB.roots.some(r=>r.local)?'，以及「存在 App 裡」的檔案。':'。你的檔案不會被刪除。'),'清除'))return;for(const s of ['kv','thumb','meta','cover','file'])await DB.clear(s);try{Object.keys(localStorage).filter(k=>k.startsWith('mbox.')).forEach(k=>localStorage.removeItem(k));}catch(e){}CLR=true;location.reload();};l.append(c1,c2);b.append(l);
  H('操作');b.append(h('p','hint','相簿：點兩下圖片放大，影片左右側點兩下倒退／快轉 10 秒，左右滑換下一個，往下滑關閉，長按縮圖或資料夾多選。播放時點一下畫面，或按工具列的眼睛，可以立刻藏起工具列。鍵盤：H 藏工具列、M 切換模式、空白鍵播放、←→ 快轉、Shift＋←→ 換片、D 雙開、F 全螢幕、Tab 換邊。'));
@@ -1426,4 +1431,5 @@ async function edAudio(it){
  if('serviceWorker' in navigator&&location.protocol==='https:'&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{});
  addEventListener('pagehide',()=>{if(!CLR)savePos();});
 })();
+nloopUI();
 </script></body></html>
