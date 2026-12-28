@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.5">
+<meta name="html-box" content="2.5.1">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -644,7 +644,7 @@ const APK=(()=>{const N=window.HtmlBoxNative;if(!N)return null;let t='';
     const on=e=>{const v=e.target;if(S.md||S.h.play||!(v.duration>30)||v.muted)return;S.auto=v;now=S;S.st=v.paused?'paused':'playing';S.p={duration:v.duration,position:v.currentTime,playbackRate:v.playbackRate};soon(S)};
     for(const k of['playing','pause','seeked'])w.document.addEventListener(k,on,true)};
   hook(window);
-  return{cb:(id,v)=>{wait.get(id)?.(v);wait.delete(id)},pick:()=>new Promise(ok=>{const id='p'+ ++no;wait.set(id,ok);N.pick(t,id)}),has:u=>N.has(t,u),url,hook,
+  return{cb:(id,v)=>{wait.get(id)?.(v);wait.delete(id)},pick:()=>new Promise(ok=>{const id='p'+ ++no;wait.set(id,ok);N.pick(t,id)}),has:u=>N.has(t,u),url,stream:(u,p)=>{const b=typeof N.stream==='function'?N.stream(t):'';return b?b+'&u='+encodeURIComponent(u)+'&p='+encodeURIComponent(p):''},hook,
     act:(k,sec)=>{const S=now;if(!S)return;const v=S.auto;if(S.h[k])S.h[k]({action:k,seekTime:sec});else if(v){if(k==='play')v.play();else if(k==='pause')v.pause();else if(k==='seekto')v.currentTime=sec}},
     stop:()=>{if(now){now=null;sent={};artKey='';N.media(t,'{"state":"none"}')}},bar:(c,d)=>N.bar(t,c,d)}})();
 if(APK)window.__apk=APK;
