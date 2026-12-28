@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.4">
+<meta name="html-box" content="2.4.1">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -128,7 +128,9 @@ body.drag{outline:4px dashed var(--go);outline-offset:-8px}
 .nodots:not(.selecting) .more{display:none}
 .opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 0;border-top:1px solid var(--line)}.opt>span{flex:1 1 110px}.opt .seg{margin:0}.opt .seg button{min-height:40px;padding:0 13px;font-size:15px}
 .stp{display:flex;align-items:center;gap:6px}.stp button{width:44px;padding:0;font-size:20px}.stp output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
-@media (max-width:700px){dialog.peek{margin:auto auto 0;width:100%;max-width:none;max-height:58dvh;border-radius:16px 16px 0 0;box-shadow:0 -6px 30px #0005}dialog.peek::backdrop{background:#0002}}
+dialog.set[open]{display:flex;flex-direction:column;height:min(780px,calc(100dvh - 32px));overflow:hidden}
+.set>h2,.set>.tabs,.set>.go{flex:none}.set>.tabs{margin-bottom:0}.set>.sbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:4px 20px 12px;border-bottom:1px solid var(--line)}.set>.go{margin-top:14px}.sbody>h3:first-child{margin-top:14px}
+@media (pointer:coarse){.sbody{scrollbar-width:none}.sbody::-webkit-scrollbar{display:none}}
 </style>
 <script>try{const p=JSON.parse(localStorage.getItem('html-box-prefs')||'{}');if(p.bar)document.documentElement.style.setProperty('--bar',p.bar)}catch{}</script>
 </head>
@@ -656,10 +658,10 @@ window.__box={own,current:()=>cur?.edit||null,
 
 /* ---------- 設定 ---------- */
 function settings(first='look'){
-  const body=el('div'),tabs=el('div',{className:'tabs'}),T={look:['外觀',tLook],lay:['版面',tLay],cats:['分類排序',tCats],icons:['圖標',tIcons],data:['資料管理',tData]};
-  const go=k=>{d?.classList.toggle('peek',k==='look'||k==='lay');for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.k===k);body.replaceChildren();Promise.resolve(T[k][1](body,()=>go(k))).catch(fail)};
+  let now='';const body=el('div',{className:'sbody'}),tabs=el('div',{className:'tabs'}),T={look:['外觀',tLook],lay:['版面',tLay],cats:['分類排序',tCats],icons:['圖標',tIcons],data:['資料管理',tData]};
+  const go=k=>{for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.k===k);const on=[...tabs.children].find(b=>b.dataset.k===k);tabs.scrollLeft=on.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2;const y=k===now?body.scrollTop:0;now=k;body.replaceChildren();Promise.resolve(T[k][1](body,()=>go(k))).then(()=>body.scrollTop=y).catch(fail)};
   for(const k in T){const b=el('button',{textContent:T[k][0],onclick:()=>go(k)});b.dataset.k=k;tabs.append(b)}
-  let d=null;d=modal('設定',[tabs,body,el('button',{textContent:'關閉',className:'go',style:'margin-top:20px;width:100%',onclick:()=>d.close()})],'wide');go(first)}
+  let d=null;d=modal('設定',[tabs,body,el('button',{textContent:'關閉',className:'go',onclick:()=>d.close()})],'wide set');go(first)}
 const H=t=>el('h3',{textContent:t}),hint=t=>el('p',{className:'hint',textContent:t});
 function tLook(b,redo){
   const bgPick=el('div',{hidden:P.mode!=='custom'},swatches(['#fdf6e3','#fce7f3','#e0f2fe','#ecfccb','#1e1b2e','#111827'],P.bg,v=>setP('bg',v)));
@@ -675,7 +677,7 @@ const PRE={'精簡':{isz:56,asz:'s',csz:'s',nsz:'s',nln:1,gap:'s',find:'icon',fo
 function tLay(b,redo){const o=(k,t,l)=>opt(t,seg(l,P[k],v=>setP(k,v)));
   const out=el('output',{textContent:P.isz}),step=d=>()=>{P.isz=Math.max(40,Math.min(136,P.isz+d));out.textContent=P.isz;keep();look()};
   const tog=(id,t)=>opt(t,seg(YN,!P.hide.includes(id),v=>setP('hide',v?P.hide.filter(x=>x!==id):[...P.hide,id])));
-  b.append(H('一鍵套用'),el('div',{className:'seg'},...Object.keys(PRE).map(n=>el('button',{textContent:n,onclick(){for(const k of LAYK)P[k]=DEF[k];Object.assign(P,PRE[n]);keep();look();draw();redo()}}))),hint('先選一個接近的，再往下微調。改了馬上看得到。'),
+  b.append(H('一鍵套用'),el('div',{className:'seg'},...Object.keys(PRE).map(n=>el('button',{textContent:n,onclick(){for(const k of LAYK)P[k]=DEF[k];Object.assign(P,PRE[n]);keep();look();draw();redo()}}))),hint('先選一個接近的，再往下微調。改了會直接套用，關掉設定就看得到。'),
     H('HTML 圖標'),opt('圖標大小',el('div',{className:'stp'},el('button',{textContent:'−',ariaLabel:'縮小圖標',onclick:step(-8)}),out,el('button',{textContent:'＋',ariaLabel:'放大圖標',onclick:step(8)}),el('button',{textContent:'還原',style:'width:auto;padding:0 12px;font-size:15px',onclick(){P.isz=DEF.isz;out.textContent=P.isz;keep();look()}}))),
     o('per','一排幾個',[[0,'自動'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']]),o('gap','間距',[['s','緊'],['m','標準'],['l','寬']]),o('names','名稱',YN),o('nsz','名稱大小',SML),o('nln','名稱最多幾行',[[1,'1 行'],[2,'2 行'],[3,'3 行']]),o('dots','「⋯」按鈕',YN),hint('隱藏「⋯」後，長按圖標（電腦按右鍵）一樣可以打開選單。'),
     H('上方按鈕'),o('acts','排列',[['row','同一行滑動'],['wrap','自動換行']]),o('asz','大小',SML),tog('paste','貼上程式碼'),tog('pack','打包備份'),tog('many','批量管理'),tog('edit','編輯器'),
