@@ -2,10 +2,10 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.5.1">
+<meta name="html-box" content="2.5.2">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -803,6 +803,9 @@ const isFile=e=>[...e.dataTransfer?.types||[]].includes('Files');
 addEventListener('dragover',e=>{if(isFile(e)){e.preventDefault();document.body.classList.add('drag')}});
 addEventListener('dragleave',()=>document.body.classList.remove('drag'));
 addEventListener('drop',e=>{if(!isFile(e))return;e.preventDefault();document.body.classList.remove('drag');importFiles([...e.dataTransfer.files])});
+
+/* 整個畫面不讓雙指或系統放大（會把右邊和下面切掉）；萬一還是被放大就立刻還原 */
+{const mv=document.querySelector('meta[name=viewport]'),c0=mv.content;let t=0;window.visualViewport?.addEventListener('resize',()=>{if(Math.abs(visualViewport.scale-1)<.01)return;clearTimeout(t);t=setTimeout(()=>{mv.content='width=device-width,initial-scale=1';requestAnimationFrame(()=>mv.content=c0)},150)})}
 
 /* ---------- 安裝與離線 ---------- */
 let prompt_=null;
