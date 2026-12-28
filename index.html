@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.3.2">
+<meta name="html-box" content="2.4">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -109,12 +109,32 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;b
 #stage iframe{flex:1;width:100%;border:0;background:#fff}
 .toast{position:fixed;inset:auto auto 84px 50%;translate:-50%;margin:0;border:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;width:max-content;max-width:90vw}
 body.drag{outline:4px dashed var(--go);outline-offset:-8px}
+/* 版面設定 */
+#hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}#hd h1{flex:1;min-width:0;margin:0}
+#fb{width:44px;padding:0;flex:none;display:grid;place-items:center;background:none;color:inherit}#fb svg{width:23px;height:23px}#fb[aria-expanded=true]{background:color-mix(in srgb,var(--onbar) 18%,transparent)}
+#find{margin-bottom:4px}
+@media (pointer:coarse){.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}}
+.acts{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain}.acts::-webkit-scrollbar{display:none}
+.acts button{flex:none;min-height:var(--ah,44px);font-size:var(--af,16px);padding:0 var(--ap,16px)}
+.awrap .acts{flex-wrap:wrap}
+.cwrap #cats{flex-wrap:wrap}
+.chip,#plus{min-height:var(--ch,44px);font-size:var(--cf,16px)}.chip{padding:0 var(--cp,16px)}
+.nocnt .chip small{display:none}
+.ico{width:min(var(--ic),100%);height:auto;aspect-ratio:1}
+.mini .ico,.pick .ico,.chip .ico{width:var(--ic)}
+#grid{gap:var(--gy,20px) var(--gx,8px)}
+.per #grid{grid-template-columns:repeat(var(--per),minmax(0,1fr))}
+#grid .nm{font-size:var(--nf,14px);-webkit-line-clamp:var(--nl,2)}
+.nodots:not(.selecting) .more{display:none}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 0;border-top:1px solid var(--line)}.opt>span{flex:1 1 110px}.opt .seg{margin:0}.opt .seg button{min-height:40px;padding:0 13px;font-size:15px}
+.stp{display:flex;align-items:center;gap:6px}.stp button{width:44px;padding:0;font-size:20px}.stp output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+@media (max-width:700px){dialog.peek{margin:auto auto 0;width:100%;max-width:none;max-height:58dvh;border-radius:16px 16px 0 0;box-shadow:0 -6px 30px #0005}dialog.peek::backdrop{background:#0002}}
 </style>
 <script>try{const p=JSON.parse(localStorage.getItem('html-box-prefs')||'{}');if(p.bar)document.documentElement.style.setProperty('--bar',p.bar)}catch{}</script>
 </head>
 <body>
 <header><div class="in">
-<h1 id="h1">HTML 收納盒</h1>
+<div id="hd"><h1 id="h1">HTML 收納盒</h1><button id="fb" aria-label="搜尋名稱" title="搜尋名稱" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button></div>
 <div class="acts">
 <button class="go" id="add">匯入 HTML</button>
 <button id="paste">貼上程式碼</button>
@@ -173,15 +193,18 @@ const dataOf=id=>{const o={};if(LS)for(let i=0;i<LS.length;i++){const k=LS.key(i
 const wipe=id=>{for(const k of Object.keys(dataOf(id)))LS.removeItem(pre(id)+k)};
 
 /* ---------- 偏好設定 ---------- */
-const DEF={title:'HTML 收納盒',bar:'#14532d',go:'#facc15',mode:'auto',bg:'#fdf6e3',size:72,shape:'round',names:true,sort:'used',order:[],cats:[''],tabs:'all',auto:true,toDir:false,catIcons:{},app:null,start:'first',last:'',keep:10,packed:0};
+const DEF={title:'HTML 收納盒',bar:'#14532d',go:'#facc15',mode:'auto',bg:'#fdf6e3',isz:72,acts:'row',asz:'m',hide:[],find:'icon',showt:true,crow:'row',csz:'m',cnum:true,nsz:'m',nln:2,gap:'m',per:0,dots:true,foot:true,shape:'round',names:true,sort:'used',order:[],cats:[''],tabs:'all',auto:true,toDir:false,catIcons:{},app:null,start:'first',last:'',keep:10,packed:0};
 const P={...DEF,...jget('html-box-prefs',{})};
 const keep=()=>jset('html-box-prefs',P);
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
 const inkOn=h=>lum(h)>.6?'#17201b':'#ffffff';
 function look(){const s=document.documentElement.style,v=(k,x)=>s.setProperty(k,x);
-  v('--bar',P.bar);v('--onbar',inkOn(P.bar));v('--go',P.go);v('--ongo',inkOn(P.go));v('--ic',P.size+'px');v('--rad',{round:'25%',circle:'50%',square:'6px'}[P.shape]||'25%');
+  v('--bar',P.bar);v('--onbar',inkOn(P.bar));v('--go',P.go);v('--ongo',inkOn(P.go));v('--ic',P.isz+'px');v('--rad',{round:'25%',circle:'50%',square:'6px'}[P.shape]||'25%');
   if(P.mode==='custom'){v('--bg',P.bg);s.colorScheme=lum(P.bg)>.5?'light':'dark'}else{s.removeProperty('--bg');s.colorScheme=P.mode==='auto'?'':P.mode}
-  document.querySelector('meta[name=theme-color]').content=P.bar;brand();document.body.classList.toggle('nonames',!P.names)}
+  document.querySelector('meta[name=theme-color]').content=P.bar;brand();const B=(c,x)=>document.body.classList.toggle(c,!!x);B('nonames',!P.names);B('awrap',P.acts==='wrap');B('cwrap',P.crow==='wrap');B('nocnt',!P.cnum);B('per',P.per);B('nodots',!P.dots);
+  const Z={s:0,m:1,l:2},z=k=>Z[P[k]]??1;v('--ah',[36,44,52][z('asz')]+'px');v('--af',[14,16,18][z('asz')]+'px');v('--ap',[12,16,20][z('asz')]+'px');v('--ch',[34,44,52][z('csz')]+'px');v('--cf',[14,16,18][z('csz')]+'px');v('--cp',[12,16,20][z('csz')]+'px');v('--nf',[12,14,16][z('nsz')]+'px');v('--nl',P.nln);v('--gy',[10,20,32][z('gap')]+'px');v('--gx',[4,8,18][z('gap')]+'px');v('--per',P.per||1);
+  for(const id of['paste','pack','many','edit'])$(id).hidden=P.hide.includes(id);$('h1').hidden=!P.showt;$('fb').hidden=P.find!=='icon';$('hd').hidden=!P.showt&&P.find!=='icon';$('find').hidden=!(P.find==='bar'||(P.find==='icon'&&findOpen));$('fb').setAttribute('aria-expanded',findOpen);if($('find').hidden)$('find').value=''}
+let findOpen=false;
 const setP=(k,v)=>{P[k]=v;keep();look();draw()};
 
 /* ---------- 小工具 ---------- */
@@ -369,7 +392,7 @@ async function draw(){
     const a=el('div',{className:'app'+(sel?.has(m.id)?' on':'')},run_,m.pin&&P.sort!=='custom'?el('span',{className:'pin',textContent:'釘選'}):null,more);a.dataset.id=m.id;return a}));
   $('empty').hidden=!!shown.length;
   $('empty').textContent=q?'沒有符合的項目':cat===NONE&&items.length?'沒有未分類的 HTML。':real(cat)?'這個分類還是空的。把 HTML 拖到上方的分類名稱就能放進來。':'還沒有東西。按「匯入 HTML」，可以一次選很多個檔案。';
-  $('info').textContent=items.length?`共 ${items.length} 個，${size(items.reduce((a,m)=>a+m.size,0))}。${P.packed?'上次打包備份：'+when(P.packed):'還沒有打包備份過'}`:'';$('info').append(el('div',{textContent:'內容都存在這台裝置，收納盒不會上傳。'}));const lost=items.filter(m=>!m.cat).length;if(P.tabs==='off'&&cat!==''&&lost)$('info').append(el('br'),`另有 ${lost} 個未分類的 HTML 目前不顯示。`,el('button',{textContent:'顯示未分類',style:'margin-left:8px',onclick(){cat=NONE;setP('tabs','none')}}));
+  $('info').textContent=P.foot&&items.length?`共 ${items.length} 個，${size(items.reduce((a,m)=>a+m.size,0))}。${P.packed?'上次打包備份：'+when(P.packed):'還沒有打包備份過'}`:'';if(P.foot)$('info').append(el('div',{textContent:'內容都存在這台裝置，收納盒不會上傳。'}));const lost=items.filter(m=>!m.cat).length;if(P.tabs==='off'&&cat!==''&&lost)$('info').append(el('br'),`另有 ${lost} 個未分類的 HTML 目前不顯示。`,el('button',{textContent:'顯示未分類',style:'margin-left:8px',onclick(){cat=NONE;setP('tabs','none')}}));
   bar();
 }
 
@@ -633,21 +656,32 @@ window.__box={own,current:()=>cur?.edit||null,
 
 /* ---------- 設定 ---------- */
 function settings(first='look'){
-  const body=el('div'),tabs=el('div',{className:'tabs'}),T={look:['外觀',tLook],cats:['分類排序',tCats],icons:['圖標',tIcons],data:['資料管理',tData]};
-  const go=k=>{for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.k===k);body.replaceChildren();Promise.resolve(T[k][1](body,()=>go(k))).catch(fail)};
+  const body=el('div'),tabs=el('div',{className:'tabs'}),T={look:['外觀',tLook],lay:['版面',tLay],cats:['分類排序',tCats],icons:['圖標',tIcons],data:['資料管理',tData]};
+  const go=k=>{d?.classList.toggle('peek',k==='look'||k==='lay');for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.k===k);body.replaceChildren();Promise.resolve(T[k][1](body,()=>go(k))).catch(fail)};
   for(const k in T){const b=el('button',{textContent:T[k][0],onclick:()=>go(k)});b.dataset.k=k;tabs.append(b)}
-  const d=modal('設定',[tabs,body,el('button',{textContent:'關閉',className:'go',style:'margin-top:20px;width:100%',onclick:()=>d.close()})],'wide');go(first)}
+  let d=null;d=modal('設定',[tabs,body,el('button',{textContent:'關閉',className:'go',style:'margin-top:20px;width:100%',onclick:()=>d.close()})],'wide');go(first)}
 const H=t=>el('h3',{textContent:t}),hint=t=>el('p',{className:'hint',textContent:t});
 function tLook(b,redo){
   const bgPick=el('div',{hidden:P.mode!=='custom'},swatches(['#fdf6e3','#fce7f3','#e0f2fe','#ecfccb','#1e1b2e','#111827'],P.bg,v=>setP('bg',v)));
   b.append(H('上方橫條顏色'),swatches(['#14532d','#1e3a8a','#581c87','#881337','#9a3412','#115e59','#18181b','#f9a8d4','#e4e4e7'],P.bar,v=>setP('bar',v)),
     H('重點按鈕顏色'),swatches(['#facc15','#fb923c','#f472b6','#60a5fa','#4ade80','#ffffff'],P.go,v=>setP('go',v)),
     H('背景'),seg([['auto','跟隨系統'],['light','淺色'],['dark','深色'],['custom','自訂顏色']],P.mode,v=>{setP('mode',v);bgPick.hidden=v!=='custom'}),bgPick,
-    H('圖標'),seg([['round','圓角'],['circle','圓形'],['square','方形']],P.shape,v=>setP('shape',v)),
-    field('大小',el('input',{type:'range',min:48,max:128,step:4,value:P.size,oninput(){P.size=+this.value;look()},onchange(){keep()}})),
-    seg([[true,'顯示名稱'],[false,'只顯示圖標']],P.names,v=>setP('names',v)),
+    H('圖標形狀'),seg([['round','圓角'],['circle','圓形'],['square','方形']],P.shape,v=>setP('shape',v)),
     field('標題文字',el('input',{value:P.title,maxLength:30,oninput(){P.title=this.value.trim();keep();look()}})),
-    el('button',{textContent:'外觀還原預設',onclick(){for(const k of['title','bar','go','mode','bg','size','shape','names'])P[k]=DEF[k];keep();look();redo()}}))}
+    el('button',{textContent:'外觀還原預設',onclick(){for(const k of['title','bar','go','mode','bg','shape'])P[k]=DEF[k];keep();look();redo()}}))}
+const opt=(t,...c)=>el('div',{className:'opt'},el('span',{textContent:t}),...c),SML=[['s','小'],['m','標準'],['l','大']],YN=[[true,'顯示'],[false,'隱藏']];
+const LAYK=['isz','acts','asz','hide','find','showt','crow','csz','cnum','nsz','nln','names','gap','per','dots','foot'];
+const PRE={'精簡':{isz:56,asz:'s',csz:'s',nsz:'s',nln:1,gap:'s',find:'icon',foot:false},'標準':{},'寬鬆':{isz:88,asz:'l',csz:'l',nsz:'l',gap:'l'}};
+function tLay(b,redo){const o=(k,t,l)=>opt(t,seg(l,P[k],v=>setP(k,v)));
+  const out=el('output',{textContent:P.isz}),step=d=>()=>{P.isz=Math.max(40,Math.min(136,P.isz+d));out.textContent=P.isz;keep();look()};
+  const tog=(id,t)=>opt(t,seg(YN,!P.hide.includes(id),v=>setP('hide',v?P.hide.filter(x=>x!==id):[...P.hide,id])));
+  b.append(H('一鍵套用'),el('div',{className:'seg'},...Object.keys(PRE).map(n=>el('button',{textContent:n,onclick(){for(const k of LAYK)P[k]=DEF[k];Object.assign(P,PRE[n]);keep();look();draw();redo()}}))),hint('先選一個接近的，再往下微調。改了馬上看得到。'),
+    H('HTML 圖標'),opt('圖標大小',el('div',{className:'stp'},el('button',{textContent:'−',ariaLabel:'縮小圖標',onclick:step(-8)}),out,el('button',{textContent:'＋',ariaLabel:'放大圖標',onclick:step(8)}),el('button',{textContent:'還原',style:'width:auto;padding:0 12px;font-size:15px',onclick(){P.isz=DEF.isz;out.textContent=P.isz;keep();look()}}))),
+    o('per','一排幾個',[[0,'自動'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']]),o('gap','間距',[['s','緊'],['m','標準'],['l','寬']]),o('names','名稱',YN),o('nsz','名稱大小',SML),o('nln','名稱最多幾行',[[1,'1 行'],[2,'2 行'],[3,'3 行']]),o('dots','「⋯」按鈕',YN),hint('隱藏「⋯」後，長按圖標（電腦按右鍵）一樣可以打開選單。'),
+    H('上方按鈕'),o('acts','排列',[['row','同一行滑動'],['wrap','自動換行']]),o('asz','大小',SML),tog('paste','貼上程式碼'),tog('pack','打包備份'),tog('many','批量管理'),tog('edit','編輯器'),
+    H('分類列'),o('crow','排列',[['row','同一行滑動'],['wrap','自動換行']]),o('csz','大小',SML),o('cnum','數量',YN),
+    H('其他'),o('find','搜尋',[['icon','放大鏡'],['bar','整條'],['off','不要']]),o('showt','標題文字',YN),o('foot','底部的數量與說明',YN),
+    el('button',{textContent:'版面還原預設',style:'margin-top:14px',onclick(){for(const k of LAYK)P[k]=DEF[k];keep();look();draw();redo()}}))}
 function tCats(b,redo){
   const cs=cats(),mv=(i,d)=>{const a=raw(),x=a.indexOf(cs[i]),y=a.indexOf(cs[i+d]);[a[x],a[y]]=[a[y],a[x]];setP('cats',a);redo()};
   b.append(H('匯入時自動分類'),seg([[true,'開啟'],[false,'關閉']],P.auto,v=>setP('auto',v)),hint('開啟時會看內容判斷是遊戲、學習、文書、影音、生活還是工具，沒有那個分類就自動新增。看不出來的，會放在你正在看的分類。'),
@@ -724,6 +758,9 @@ $('paste').onclick=async()=>{const t=el('textarea',{placeholder:'把 AI 給的�
 $('pack').onclick=()=>pack(items,'HTML收納盒',true).catch(fail);
 $('set').onclick=()=>settings();
 $('find').oninput=()=>draw();
+$('fb').onclick=()=>{findOpen=!findOpen;look();draw();if(findOpen)$('find').focus()};
+for(const id of['cats']){$(id).addEventListener('wheel',e=>{const c=e.currentTarget;if(e.deltaY&&!e.deltaX&&!e.ctrlKey&&c.scrollWidth>c.clientWidth){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})}
+document.querySelector('.acts').addEventListener('wheel',e=>{const c=e.currentTarget;if(e.deltaY&&!e.deltaX&&!e.ctrlKey&&c.scrollWidth>c.clientWidth){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 const isFile=e=>[...e.dataTransfer?.types||[]].includes('Files');
 addEventListener('dragover',e=>{if(isFile(e)){e.preventDefault();document.body.classList.add('drag')}});
 addEventListener('dragleave',()=>document.body.classList.remove('drag'));
