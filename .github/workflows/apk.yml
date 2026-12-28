@@ -1,0 +1,24 @@
+name: 打包安卓 App
+on:
+  push:
+    paths: [app-src.zip, .github/workflows/apk.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 打包
+        env:
+          KEY_PASS: ${{ secrets.APK_KEY }}
+          RUN: ${{ github.run_number }}
+        run: unzip -q app-src.zip -d "$RUNNER_TEMP/app" && bash "$RUNNER_TEMP/app/build.sh"
+      - name: 放到下載頁
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete app -y --cleanup-tag || true
+          sleep 3
+          gh release create app "$RUNNER_TEMP/app/HTML-BOX.apk" --target "$GITHUB_SHA" --title "HTML 收納盒 安卓 App 1.$GITHUB_RUN_NUMBER" --notes "下載 HTML-BOX.apk 後點開安裝。"
