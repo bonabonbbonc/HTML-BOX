@@ -6,6 +6,11 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  // my/ 底下是每個人自訂的桌面圖標與名稱，只存在自己的裝置，網站上沒有這些檔案
+  if (e.request.method === 'GET' && e.request.url.startsWith(self.registration.scope + 'my/')) {
+    e.respondWith(caches.open('html-box-my').then(c => c.match(e.request.url, {ignoreSearch: true})).then(r => r || new Response('', {status: 404})));
+    return;
+  }
   const own = e.request.url.startsWith(self.registration.scope);
   const lib = LIBS.includes(u.hostname);
   if (e.request.method !== 'GET' || e.request.headers.has('range') || !(own || lib)) return;
