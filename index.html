@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.7.0">
+<meta name="html-box" content="2.8.0">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -772,6 +772,7 @@ const APK=(()=>{const N=window.HtmlBoxNative;if(!N)return null;let t='';
   hook(window);
   return{cb:(id,v)=>{wait.get(id)?.(v);wait.delete(id)},dirs:()=>jget('html-box-dirs',[]).filter(x=>x?.uri&&N.has(t,x.uri)),pick:async()=>{const l=APK.dirs();if(l.length){const a=await oldOrNew(l.map(x=>x.name));if(a===null)return null;if(a!=='new')return l[+a]}
       const r=await new Promise(ok=>{const id='p'+ ++no;wait.set(id,ok);N.pick(t,id)});if(r)jset('html-box-dirs',[r,...l.filter(x=>x.uri!==r.uri)].slice(0,8));return r},
+    ...(typeof N.update==='function'?{update:()=>call(id=>N.update(t,id)),ready:()=>N.ready(t),libClear:()=>N.libClear(t)}:{}),
     ...(typeof N.pin==='function'?{pin:(id,n,b)=>N.pin(t,id,n,b),pinned:()=>JSON.parse(N.pinned(t)),forget:id=>{N.unpin(t,id);for(const k of['cam','mic','loc'])N.permSet(t,k,id,false)},perms:()=>JSON.parse(N.permGet(t)),permSet:(k,id,on)=>N.permSet(t,k,id,on),permSys:k=>call(id=>N.permSys(t,id,k)),lenses:()=>JSON.parse(N.cams(t))}:{}),has:u=>N.has(t,u),url,stream:(u,p)=>{const b=typeof N.stream==='function'?N.stream(t):'';return b?b+'&u='+encodeURIComponent(u)+'&p='+encodeURIComponent(p):''},hook,
     act:(k,sec)=>{const S=now;if(!S)return;const v=S.auto;if(S.h[k])S.h[k]({action:k,seekTime:sec});else if(v){if(k==='play')v.play();else if(k==='pause')v.pause();else if(k==='seekto')v.currentTime=sec}},
     // 只收掉這個 HTML 的相機和通知；另一個還在播的話，通知列交給它
@@ -951,7 +952,7 @@ async function tData(b,redo){
     H('清理'),
     el('div',{className:'row'},el('span',{},'殘留資料',el('small',{textContent:orphanKeys.size||oldDB.length||deadV.length?'已刪除的 HTML 還留下一些資料':'沒有殘留'})),act('清除',async()=>{orphanKeys.forEach(wipe);for(const n of oldDB)await killDB(n);for(const v of deadV)await xdel('versions',v.id);toast('殘留已清除')})),
     el('div',{className:'row'},el('span',{},'所有舊版本',el('small',{textContent:vs.length+' 份'})),act('清除',async()=>{if(!await sure('清除所有舊版本？','之後就不能還原到更新前的內容。'))return false;for(const v of vs)await xdel('versions',v.id);for(const m of items){const c=await code(m.id);if(c.prev)await save({...m,hasPrev:false},{id:m.id,html:c.html})}})),
-    el('div',{className:'row'},el('span',{},'離線函式庫快取',el('small',{textContent:'清掉後，用到外部函式庫的 HTML 要連網開一次'})),act('清除',async()=>{if(!window.caches)return;for(const k of await caches.keys()){const c=await caches.open(k);for(const r of await c.keys())if(new URL(r.url).origin!==location.origin)await c.delete(r)}toast('快取已清除')})),
+    el('div',{className:'row'},el('span',{},'離線函式庫快取',el('small',{textContent:'清掉後，用到外部函式庫的 HTML 要連網開一次'})),act('清除',async()=>{if(APK?.libClear){APK.libClear();toast('快取已清除');return}if(!window.caches)return;for(const k of await caches.keys()){const c=await caches.open(k);for(const r of await c.keys())if(new URL(r.url).origin!==location.origin)await c.delete(r)}toast('快取已清除')})),
     field('每個 HTML 保留幾份舊版本',el('input',{type:'number',min:1,max:50,value:P.keep,onchange(){P.keep=Math.max(1,Math.min(50,+this.value||10));this.value=P.keep;keep()}})),
     H('匯出到指定資料夾'),...(canDir()?[el('div',{className:'row'},el('span',{},folder?'「'+folder.name+'」':'還沒有選資料夾'),el('button',{textContent:folder?'換資料夾':'選擇資料夾',onclick:async()=>{try{if(await getDir(true))redo()}catch(e){fail(e)}}}),folder?el('button',{textContent:'取消指定',onclick:async()=>{await fsdb('readwrite',s=>s.delete('dir'));P.toDir=false;keep();redo()}}):null),
       ...(folder?[seg([[true,'打包和匯出都存到這裡'],[false,'照常下載']],P.toDir,v=>setP('toDir',v))]:[]),hint('編輯器的「存到指定資料夾」也會用這個資料夾。瀏覽器有時會再問一次是否允許。')]:[hint('這個瀏覽器不支援指定資料夾，匯出會放在「下載」資料夾。')]),
@@ -959,7 +960,8 @@ async function tData(b,redo){
     ...(win?[el('pre',{textContent:dir}),el('button',{textContent:'複製資料夾路徑',onclick:()=>navigator.clipboard.writeText(dir).then(()=>toast('已複製，貼到檔案總管的網址列即可'),fail)}),hint('有多個瀏覽器使用者時，Default 可能是 Profile 1。請只用來查看，直接刪改裡面的檔案可能弄壞資料，要清理請用這一頁。')]:[]),
     H('全部清空'),hint('最乾淨的清理：HTML、紀錄、圖標、設定、快取全部刪除，回到剛安裝的樣子。'),act('全部清空…',resetAll,'bad'),
     ...(samples.length?[H('範例'),hint('全新的收納盒會自動放進這些範例。刪掉後想再用，可以從這裡加回來。'),...samples.map(x=>{const has=items.some(m=>m.id==='sample-'+x.id);return el('div',{className:'row'},el('span',{},x.name,x.about?el('small',{textContent:x.about}):null),act(has?'更新成最新版':'加入',async()=>{const ok=await addSample(x);toast(has?(ok?'已更新「'+x.name+'」':'已經是最新版'):'已加入「'+x.name+'」')}))})]:[]),
-    H('版本'),el('div',{className:'row'},el('span',{textContent:'收納盒 '+VER+(APK?'（安卓 App）':'')}),location.protocol.startsWith('http')?el('button',{textContent:'檢查更新',onclick:()=>newer().catch(()=>toast('連不上網路，稍後再試'))}):null))}
+    H('版本'),el('div',{className:'row'},el('span',{textContent:'收納盒 '+VER+(APK?'（安卓 App）':'')}),location.protocol.startsWith('http')?el('button',{textContent:'檢查更新',onclick:()=>newer().catch(()=>toast('連不上網路，稍後再試'))}):null),
+    hint(APK?.update?'程式放在 App 裡，平常不會從網站載入。只有你按「檢查更新」並輸入「確定更新」才會換。':location.protocol.startsWith('http')?'主程式要確認後才會換新版。不過瀏覽器會自行更新網站的背景程式，所以網頁版無法完全防止網站被入侵。最在意安全的話，請用安卓 App，或打包備份後直接打開那個檔案使用。':'這是直接從電腦打開的檔案，不會從網站更新。'))}
 async function resetAll(){
   const i=el('input',{placeholder:'清空'});
   const a=await ask('全部清空？',[el('p',{textContent:`${items.length} 個 HTML 和所有紀錄都會消失，無法復原。${location.protocol.startsWith('http')?`同一個網址（${location.hostname}）底下若有其他網頁存的資料，也會一起清掉。`:''}建議先打包備份。`}),field('輸入「清空」兩個字確認',i)],[['先打包備份','p','go'],['全部清空','y','bad'],['取消',null]]);
@@ -975,8 +977,21 @@ async function resetAll(){
   location.reload();return false}
 const FRESH='?fresh=';
 async function tidyFresh(){if(!window.caches)return;for(const k of await caches.keys()){const c=await caches.open(k);for(const r of await c.keys())if(r.url.includes(FRESH))await c.delete(r)}}
-async function newer(){const t=await(await fetch('./'+FRESH+Date.now(),{cache:'no-store'})).text(),v=/name="html-box" content="([\d.]+)"/.exec(t)?.[1];if(!v)throw 0;
-  if(v===VER)return toast('已經是最新版');const c=await caches.open('html-box-v1');await c.put(new URL('./',location.href).href,new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}));toast('更新到 '+v+'…');setTimeout(()=>location.reload(),600)}
+async function newer(){if(APK?.update){toast('檢查中…');const r=await APK.update();if(r==='backup'){await pack(items,'HTML收納盒',true);toast('備份完成後，再按一次「檢查更新」')}else toast({same:'已經是最新版',no:'沒有更新，維持 '+VER}[r]||'連不上網路，或下載不完整，稍後再試');return}
+  const r=await fetch('./'+FRESH+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),v=/name="html-box" content="([\d.]+)"/.exec(t)?.[1];if(!v||!/<\/html>\s*$/.test(t))throw 0;
+  if(v===VER)return toast('已經是最新版');
+  if(!await sureUpdate(v))return toast('沒有更新，維持 '+VER);
+  const c=await caches.open('html-box-v1');await c.put(new URL('./',location.href).href.split('?')[0],new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}));toast('更新到 '+v+'…');setTimeout(()=>location.reload(),600)}
+// 更新前說明風險，並要求輸入文字確認
+async function sureUpdate(v){const W='確定更新',i=el('input',{placeholder:W,autocomplete:'off'}),li=(a,b)=>el('li',{style:'margin-bottom:8px'},el('b',{textContent:a}),b),
+    warn=[el('p',{textContent:'目前是 '+VER+'，網站上是 '+v+'。更新前請先看過：'}),el('ul',{style:'margin:0 0 12px;padding-left:20px'},
+      li('來源要可信。','新版程式能讀到收納盒裡所有的 HTML、存檔和設定。網站主人最近沒有發布新版，卻出現更新時，請不要更新，先查 GitHub 帳號有沒有被盜用。'),
+      li('新版可能有問題。','資料正常會保留，但新版若有錯，可能打不開或功能異常，而且這裡不能退回舊版。建議先打包備份。'),
+      li('執行中的會中斷。','更新後會重新載入，背景播放會停止，還沒存的內容可能不見。'),
+      APK?li('App 外殼不會一起更新。','相機、桌面捷徑等功能若有改動，要另外下載 APK。'):''),field('輸入「'+W+'」四個字才能繼續',i)];
+  for(;;){const p=ask('更新到 '+v+'？',warn,[['先打包備份','p'],['更新',"y",'go'],['取消',null]]),b=i.closest('dialog').querySelector('.col>.go'),chk=()=>b.disabled=i.value.trim()!==W;
+    i.oninput=chk;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!b.disabled){e.preventDefault();b.click()}};chk();
+    const a=await p;if(a==='p'){await pack(items,'HTML收納盒',true);continue}return a==='y'&&i.value.trim()===W}}
 
 /* ---------- 事件 ---------- */
 $('add').onclick=()=>$('file').click();
@@ -1004,7 +1019,8 @@ let prompt_=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;if(!SOLO)$('inst').hidden=false;onPrompt?.()});
 addEventListener('appinstalled',()=>{$('inst').hidden=true;toast('已安裝，到桌面或應用程式集找「'+document.title+'」')});
 $('inst').onclick=()=>installBox().catch(fail);
-if(location.protocol.startsWith('http')&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(console.warn);
+if(APK?.update)navigator.serviceWorker?.getRegistrations?.().then(l=>l.forEach(r=>r.unregister())).catch(()=>{});
+else if(location.protocol.startsWith('http')&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(console.warn);
 
 /* ---------- 啟動 ---------- */
 (async()=>{
@@ -1015,7 +1031,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker'in navigator)navigator.s
   if(history.state?.box)history.replaceState(null,'');
   const p=JSON.parse($('packdata').textContent);$('packdata').textContent='null';
   if(p){const done=jget('html-box-packs',[]);if(!db||!done.includes(p.stamp)){await merge(p);jset('html-box-packs',[...done,p.stamp].slice(-50))}}
-  await draw();tidyFresh().catch(()=>{});seed().catch(e=>console.warn('範例略過',e));
+  await draw();APK?.ready?.();tidyFresh().catch(()=>{});seed().catch(e=>console.warn('範例略過',e));
   if(SOLO){const m=items.find(x=>x.id===SOLO);if(!m)toast('這個 HTML 已經不在收納盒裡');else{soloPage(m).catch(e=>console.warn(e));if(ADD)await soloAdd(m);else await run(m)}}
   else if(APK&&HASHAPP)await __openApp(HASHAPP);
 })().catch(fail);
