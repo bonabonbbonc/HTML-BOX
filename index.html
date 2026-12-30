@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.9.0">
+<meta name="html-box" content="2.10.0">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -836,7 +836,7 @@ function swap(){if(!cur||!side||cur.tool)return;const a=cur,b=side,pick=({id,src
 function openSide(c){closeSide();side={...c,min:false};side.f=build(side);side.f.id='fSide';$('deck').append(side.f);place()}
 function closeSide(){if(!side)return;const id=side.id;side.f.remove();side=null;if(act===id)act='';APK?.stop(id);place()}
 function sideMin(v){if(!side||side.min===v)return;side.min=v;
-  if(!cur){if(v){if(history.state?.side)history.back()}else history.pushState({box:1,side:1},'')}
+  if(!cur){if(v){if(history.state?.side)history.back()}else{homeKey=window.navigation?.currentEntry?.key||null;history.pushState({box:1,side:1},'')}}
   if(v&&document.activeElement===side.f)side.f.blur();place()}
 async function pickSide(){items=await all();const l=ranked().filter(m=>m.id!==side?.id&&!(side?.src===m.id&&cur?.id===m.id)).sort((a,b)=>(b.id===cur?.id)-(a.id===cur?.id));if(!l.length)return toast(side?'沒有其他 HTML 可以換了':'收納盒裡還沒有其他 HTML 可以雙開');
   const box=el('div',{className:'plist'}),q=el('input',{type:'search',placeholder:'搜尋名稱',ariaLabel:'搜尋名稱'});let d;
@@ -854,7 +854,7 @@ $('sEnd').onclick=()=>{if(!cur&&!side.min&&history.state?.side)history.back();cl
   g.onpointerup=g.onpointercancel=g.onlostpointercapture=()=>{if(!on)return;on=false;body.remove('sizing');keep()};
   g.onkeydown=e=>{const d={ArrowUp:[0,-24],ArrowDown:[0,24],ArrowLeft:[-24,0],ArrowRight:[24,0]}[e.key];if(!d)return;e.preventDefault();const b=g.getBoundingClientRect();to(b.left+d[0],b.top+11+d[1]);keep()}}
 addEventListener('resize',place);document.addEventListener('fullscreenchange',place);
-function stage(c){const again=!!cur;cur=c;$('ttl').textContent=c.name;$('reload').hidden=!!c.tool;$('sRun').hidden=!c.tool||!c.edit;$('stage').hidden=false;document.body.style.overflow='hidden';if(!again){if(side&&!side.min){side.min=true;history.replaceState({box:1},'')}else history.pushState({box:1},'')}mount();place()}
+function stage(c){const again=!!cur;cur=c;$('ttl').textContent=c.name;$('reload').hidden=!!c.tool;$('sRun').hidden=!c.tool||!c.edit;$('stage').hidden=false;document.body.style.overflow='hidden';if(!again){if(side&&!side.min){side.min=true;history.replaceState({box:1},'')}else{homeKey=window.navigation?.currentEntry?.key||null;history.pushState({box:1},'')}history.pushState({box:2},'')}mount();place()}
 async function run(m){
   if(side?.id===m.id){const a=await ask('「'+m.name+'」已經在第二窗格執行',[el('p',{textContent:'想同時看兩份，請先關掉它，在主畫面打開這個 HTML，再按「雙開」選「再開一份」。'})],[['展開第二窗格','y','go'],['關掉它，重新打開','n'],['取消',null]]);if(a==='y')return sideMin(false);if(a!=='n')return;closeSide()}
   const c=await code(m.id);stage({id:m.id,name:m.name,html:c.html});save({...m,used:Date.now()}).catch(()=>{})}
@@ -862,8 +862,29 @@ async function openEditor(m){stage({id:'__editor',tool:true,edit:m?.id||null,nam
 // 編輯器還有沒存的修改時先問；草稿會留著，下次可以接著改
 async function mayLeave(){const w=frame?.contentWindow;if(!cur?.tool||!w?.__dirty?.())return true;await w.__draft?.();return await ask('修改還沒存回收納盒',[el('p',{textContent:'離開後會留著草稿，下次編輯同一個 HTML 時可以繼續。'})],[['繼續編輯',null,'go'],['先離開','y']],'two')==='y'}
 function close(){if(!cur)return;if(document.fullscreenElement)document.exitFullscreen();const id=cur.id;frame?.remove();APK?.stop(id);frame=cur=null;if(act===id)act='';if(side)side.min=true;$('stage').hidden=true;document.body.style.overflow='';place();draw()}
-addEventListener('popstate',async e=>{if(!cur&&side&&!side.min&&!e.state?.side){side.min=true;place();return}if(e.state?.box||!cur)return;if(cur.tool&&frame?.contentWindow?.__dirty?.()){history.pushState({box:1},'');if(await mayLeave()){close();history.back()}}else close()});
-$('back').onclick=async()=>{if(!await mayLeave())return;close();if(history.state?.box)history.back()};
+/* ---------- 上一步：先關視窗，再提醒，連按兩次才離開 HTML ----------
+   打開 HTML 時放兩格歷史：第一次按退到第 1 格並提醒，時間內再按才回主畫面，沒按就回到第 2 格 */
+let homeKey=null,backT=0,exitAt=0;
+const dirty=()=>!!(cur?.tool&&frame?.contentWindow?.__dirty?.());
+function shutDialog(){for(const f of[document,...[side&&!side.min&&act===side.id?side.f:null,frame,side&&!side.min?side.f:null].map(x=>{try{return x?.contentDocument}catch{return null}})]){
+    const d=f&&[...f.querySelectorAll('dialog[open]')].pop();if(!d)continue;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return false}
+function goHome(){clearTimeout(backT);if(!history.state?.box)return;if(window.navigation?.traverseTo&&homeKey&&navigation.entries().some(e=>e.key===homeKey))navigation.traverseTo(homeKey).finished?.catch(()=>{});else history.go(-(history.state.box||1))}
+async function leave(){if(!await mayLeave())return;close();goHome()}
+addEventListener('popstate',e=>{const n=e.state?.box||0;clearTimeout(backT);
+  if(!cur){if(side&&!side.min&&!e.state?.side){side.min=true;place()}return}
+  if(n>=2)return;
+  if(!n){if(dirty())frame.contentWindow.__draft?.();close();return}
+  if(shutDialog()){history.forward();return}
+  if(dirty()){history.forward();leave().catch(fail);return}
+  toast('再按一次上一步，回到主畫面');backT=setTimeout(()=>{if(cur&&history.state?.box===1)history.forward()},2500)});
+// 安卓 App 的返回鍵：stay 表示已處理，exit 表示可以離開 App
+window.__back=()=>{try{
+  if(shutDialog())return'stay';
+  if(document.fullscreenElement){document.exitFullscreen();return'stay'}
+  if(cur||(side&&!side.min)){if(history.state?.box)history.back();else if(cur)leave().catch(fail);else sideMin(true);return'stay'}
+  if(sel){sel=null;draw();return'stay'}
+  if(Date.now()-exitAt<2500){exitAt=0;return'exit'}exitAt=Date.now();toast('再按一次上一步，離開收納盒');return'stay'}catch(e){console.warn(e);return null}};
+$('back').onclick=()=>leave().catch(fail);
 $('reload').onclick=mount;
 $('sRun').onclick=async()=>{const id=cur.edit;if(!await mayLeave())return;items=await all();const m=items.find(x=>x.id===id);if(m)run(m).catch(fail)};
 $('full').onclick=()=>$('deck').requestFullscreen?.().then(()=>toast('用返回手勢或 Esc 離開全螢幕')).catch(fail);
