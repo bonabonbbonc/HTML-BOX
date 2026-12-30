@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14532d">
-<meta name="html-box" content="2.10.0">
+<meta name="html-box" content="2.11.0">
 <title>HTML 收納盒</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -724,7 +724,7 @@ const APK=(()=>{const N=window.HtmlBoxNative;if(!N)return null;let t='';
   const hook=(w,name,app)=>{const A=w.HTMLAnchorElement.prototype,old=A.click,take=a=>{if(!a.hasAttribute('download')||!/^(blob|data):/.test(a.href))return false;save(w.fetch(a.href).then(r=>r.blob()),a.download);return true};
     A.click=function(){return take(this)?undefined:old.call(this)};w.document.addEventListener('click',e=>{const a=e.target.closest?.('a[download]');if(a&&take(a))e.preventDefault()},true);
     for(const k of['showDirectoryPicker','showOpenFilePicker','showSaveFilePicker'])try{delete w[k];if(w[k])w[k]=undefined}catch{}
-    if(!name)return;try{camera(w,app)}catch{}const S=session(name,app);try{Object.defineProperty(w.navigator,'mediaSession',{value:S,configurable:true})}catch{}
+    if(!name)return;try{camera(w,app)}catch{}try{speech(w,app)}catch{}const S=session(name,app);try{Object.defineProperty(w.navigator,'mediaSession',{value:S,configurable:true})}catch{}
     if(!w.MediaMetadata)w.MediaMetadata=function(o){Object.assign(this,o)};
     const on=e=>{const v=e.target;if(S.md||S.h.play||!(v.duration>30)||v.muted)return;S.auto=v;now=S;S.st=v.paused?'paused':'playing';S.p={duration:v.duration,position:v.currentTime,playbackRate:v.playbackRate};soon(S)};
     for(const k of['playing','pause','seeked'])w.document.addEventListener(k,on,true)};
@@ -770,15 +770,35 @@ const APK=(()=>{const N=window.HtmlBoxNative;if(!N)return null;let t='';
       tr.__shot=async()=>{const r=await call(id=>N.camShoot(t,id,rot()),8000);if(!r.ok)throw bad(r.error||'拍照失敗','UnknownError');const q=await fetch(url('photo',''));if(!q.ok)throw bad('照片讀取失敗','UnknownError');return q.blob()};
       return st};
     const O=w.ImageCapture;w.ImageCapture=function(k){if(!k.__shot&&O)return new O(k);this.track=k;this.takePhoto=()=>k.__shot()}};
+  /* 語音輸入：內嵌網頁沒有 SpeechRecognition，由 App 接手機內建的語音辨識，用法和一般瀏覽器相同 */
+  let ear=null;const speech=(w,app)=>{if(typeof N.sttOpen!=='function'||!N.sttOk(t))return;
+    const alt=([x,c])=>({transcript:x,confidence:c}),res=(a,f)=>{const r=a.map(alt);r.isFinal=f;r.item=i=>r[i];return r};
+    class SpeechRecognition extends w.EventTarget{
+      constructor(){super();Object.assign(this,{lang:'',continuous:false,interimResults:false,maxAlternatives:1,boxHints:null,app});for(const k of['start','audiostart','speechstart','speechend','audioend','result','nomatch','error','end'])this['on'+k]=null}
+      _fire(k,o){const e=Object.assign(new w.Event(k),o);this.dispatchEvent(e);if(typeof this['on'+k]==='function')this['on'+k](e)}
+      start(){if(this._on)throw new w.DOMException('已經在聽了','InvalidStateError');if(ear)ear.abort();ear=this;this._on=true;this._quit=this._begun=false;this._bad=0;this._list=[];this._go()}
+      _go(){this._id='s'+ ++no;asking(app);N.sttOpen(t,this._id,JSON.stringify({lang:this.lang||w.document.documentElement.lang||'zh-TW',interim:!!this.interimResults,max:+this.maxAlternatives||1,hints:Array.isArray(this.boxHints)?this.boxHints.slice(0,200):null}))}
+      stop(){if(this._on){this._quit=true;clearTimeout(this._re);if(this._re){this._re=0;this._end()}else N.sttStop(t,false)}}
+      abort(){if(this._on){this._quit=true;clearTimeout(this._re);this._re=0;this._id='';N.sttStop(t,true);this._end()}}
+      _end(){if(!this._on)return;this._on=false;if(ear===this)ear=null;this._fire('end')}
+      _got(k,v){if(k==='start'){if(!this._begun){this._begun=true;this._fire('start');this._fire('audiostart')}return}
+        if(k==='speech')return this._fire('speechstart');
+        if(k==='part'){if(this.interimResults)this._fire('result',{resultIndex:this._list.length,results:[...this._list,res(v,false)]});return}
+        if(k==='cut'){this._fire('error',{error:'aborted',message:''});return this._end()}
+        let err=k==='fail'?v:'';if(k==='done'){if(v&&v.length){this._bad=0;this._list.push(res(v,true));this._fire('result',{resultIndex:this._list.length-1,results:[...this._list]})}else err='no-speech'}
+        // 連續聽：安卓每句話會停一次，這裡自動接下一句；沒聽到話不算錯誤
+        const soft=err==='no-speech'||err==='aborted';if(soft&&err==='aborted')this._bad++;if(this.continuous&&!this._quit&&(!err||soft)&&this._bad<6){this._re=setTimeout(()=>{this._re=0;if(this._on&&!this._quit)this._go()},err==='aborted'?500:120);return}
+        if(err)this._fire('error',{error:err,message:''});this._end()}}
+    w.SpeechRecognition=w.webkitSpeechRecognition=SpeechRecognition};
   window.__camApp=()=>{const x=(asker&&Date.now()-asker.at<4000&&[cur,side].find(x=>x?.id===asker.app))||who();return x?[orig(x),x.name]:null};
   hook(window);
-  return{cb:(id,v)=>{wait.get(id)?.(v);wait.delete(id)},dirs:()=>jget('html-box-dirs',[]).filter(x=>x?.uri&&N.has(t,x.uri)),pick:async()=>{const l=APK.dirs();if(l.length){const a=await oldOrNew(l.map(x=>x.name));if(a===null)return null;if(a!=='new')return l[+a]}
+  return{cb:(id,v)=>{wait.get(id)?.(v);wait.delete(id)},stt:(id,k,v)=>{if(ear&&ear._id===id)ear._got(k,v)},dirs:()=>jget('html-box-dirs',[]).filter(x=>x?.uri&&N.has(t,x.uri)),pick:async()=>{const l=APK.dirs();if(l.length){const a=await oldOrNew(l.map(x=>x.name));if(a===null)return null;if(a!=='new')return l[+a]}
       const r=await new Promise(ok=>{const id='p'+ ++no;wait.set(id,ok);N.pick(t,id)});if(r)jset('html-box-dirs',[r,...l.filter(x=>x.uri!==r.uri)].slice(0,8));return r},
     ...(typeof N.update==='function'?{update:()=>call(id=>N.update(t,id)),ready:()=>N.ready(t),libClear:()=>N.libClear(t)}:{}),
     ...(typeof N.pin==='function'?{pin:(id,n,b)=>N.pin(t,id,n,b),pinned:()=>JSON.parse(N.pinned(t)),forget:id=>{N.unpin(t,id);for(const k of['cam','mic','loc'])N.permSet(t,k,id,false)},perms:()=>JSON.parse(N.permGet(t)),permSet:(k,id,on)=>N.permSet(t,k,id,on),permSys:k=>call(id=>N.permSys(t,id,k)),lenses:()=>JSON.parse(N.cams(t))}:{}),has:u=>N.has(t,u),url,stream:(u,p)=>{const b=typeof N.stream==='function'?N.stream(t):'';return b?b+'&u='+encodeURIComponent(u)+'&p='+encodeURIComponent(p):''},hook,
     act:(k,sec)=>{const S=now;if(!S)return;const v=S.auto;if(S.h[k])S.h[k]({action:k,seekTime:sec});else if(v){if(k==='play')v.play();else if(k==='pause')v.pause();else if(k==='seekto')v.currentTime=sec}},
     // 只收掉這個 HTML 的相機和通知；另一個還在播的話，通知列交給它
-    stop:id=>{if(live?.app===id)cut();const mine=ses.get(id);ses.delete(id);if(mine)mine.st='none';if(now&&now===mine){const o=[...ses.values()].find(S=>S.st==='playing');now=null;sent={};artKey='';if(o){now=o;push(o)}else N.media(t,'{"state":"none"}')}},bar:(c,d)=>N.bar(t,c,d)}})();
+    stop:id=>{if(live?.app===id)cut();if(ear?.app===id)try{ear.abort()}catch{}const mine=ses.get(id);ses.delete(id);if(mine)mine.st='none';if(now&&now===mine){const o=[...ses.values()].find(S=>S.st==='playing');now=null;sent={};artKey='';if(o){now=o;push(o)}else N.media(t,'{"state":"none"}')}},bar:(c,d)=>N.bar(t,c,d)}})();
 if(APK)window.__apk=APK;
 
 /* ---------- 執行 ---------- */
@@ -959,6 +979,7 @@ async function tPerm(b,redo){const row=(t,s,...x)=>el('div',{className:'row'},el
       ...Object.keys(KN).flatMap(k=>{const all=p[k].ok.includes('*'),one=p[k].ok.filter(x=>x!=='*');return[el('div',{className:'opt'},el('span',{},KN[k][0],el('small',{className:'hint',style:'display:block',textContent:KN[k][2]+(p[k].sys?'':'。手機系統還沒允許')})),
           seg([[true,'全部允許'],[false,'各自詢問']],all,async v=>{try{if(v&&!await APK.permSys(k))return redo();APK.permSet(k,'*',v);redo()}catch(e){fail(e)}})),
         ...(all?[]:one.map(id=>row(items.find(m=>m.id===id)?.name||'已刪除的 HTML','已單獨允許'+KN[k][0],el('button',{textContent:'取消允許',onclick(){APK.permSet(k,id,false);redo()}}))))]}),
+      hint('語音輸入由手機內建的語音辨識處理，聲音可能會送到 Google。收納盒不會錄音或存檔。'),
       H('預設後鏡頭'),hint('其他 HTML 要開後鏡頭時用這一顆，例如掃條碼。內建相機鏡頭錯亂時，先用「備用相機」找出能用的，再選它。'));
     const s=el('select',{},el('option',{value:'',textContent:'由系統決定'}),...pin.filter(c=>!c.front).map(c=>el('option',{value:c.id,textContent:`後鏡頭 ${c.id}（${c.w}×${c.h}）`})));s.value=P.lens;s.onchange=()=>{P.lens=s.value;keep()};b.append(field('後鏡頭',s))}
   else{const st={};for(const k in KN)st[k]=(await navigator.permissions?.query({name:KN[k][1]}).catch(()=>null))?.state||'prompt';
